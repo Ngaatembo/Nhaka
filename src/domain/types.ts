@@ -1,5 +1,7 @@
 export type WorkspaceMode = 'public' | 'internal';
 
+export type SupplyPreference = 'Purchase' | 'Hire Enquiry' | 'Special Order';
+
 export type PublicRoute =
   | { page: 'discovery' }
   | { page: 'construction' }
@@ -7,24 +9,26 @@ export type PublicRoute =
   | {
       page: 'enquiry';
       equipmentId?: string;
-      supplyPreference?: 'Purchase' | 'Hire Enquiry' | 'Special Order';
+      supplyPreference?: SupplyPreference;
     }
   | { page: 'confirmation'; opportunityId: string }
   | { page: 'contact' };
 
+/**
+ * Internal navigation. Six primary areas plus the opportunity record and team settings.
+ */
 export type InternalSection =
-  | 'overview'
-  | 'acquisition'
-  | 'campaigns'
-  | 'prospects'
-  | 'enquiries'
-  | 'opportunities'
+  | 'desk'
+  | 'buyers'
   | 'opportunity_detail'
+  | 'marketing'
   | 'equipment'
-  | 'quotations'
-  | 'followups'
-  | 'reports'
+  | 'intelligence'
+  | 'resources'
   | 'team';
+
+export type BuyersTab = 'opportunities' | 'enquiries' | 'quotations' | 'followups' | 'communications';
+export type MarketingTab = 'demand' | 'campaigns' | 'targets' | 'activity';
 
 export type EquipmentCategoryId = 'construction' | 'mining' | 'industrial';
 
@@ -55,7 +59,7 @@ export interface EquipmentItem {
   applicationTags: string[];
   driveType: string;
   availabilityNote: string;
-  supplyModes: Array<'Purchase' | 'Hire Enquiry' | 'Special Order'>;
+  supplyModes: SupplyPreference[];
   indicativeRangeLabel: string;
   imageUrl: string;
   isFeaturedPilot: boolean;
@@ -67,10 +71,7 @@ export interface EquipmentItem {
   sparesReadinessNote: string;
 }
 
-export type IntegrationType =
-  | 'Manual Record'
-  | 'Simulated Activity'
-  | 'Future Integration';
+export type IntegrationType = 'Manual Record' | 'Simulated Activity' | 'Future Integration';
 
 export type CampaignStatus = 'Active (Demo)' | 'Planned (Demo)' | 'Completed (Demo)';
 
@@ -81,12 +82,27 @@ export interface Campaign {
   targetAudience: string;
   purpose: string;
   channel: string;
+  /** Human readable source label used in reports (e.g. "LinkedIn"). */
   source: string;
+  /** UTM parameters. utmCampaign is what links an arriving visitor to this campaign. */
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
   status: CampaignStatus;
   integrationType: IntegrationType;
   targetCategory: EquipmentCategoryId;
   startDate: string;
+  endDate?: string;
+  ownerId?: string;
+  /** Logged manual outreach touches (calls, messages) recorded by staff. */
   outreachTouches: number;
+  /**
+   * Actual spend in USD as supplied by Nhaka. null means not supplied —
+   * cost-based measures are not calculated.
+   */
+  actualCostUsd: number | null;
+  /** Reach/impressions only when real platform data exists. null = no source data. */
+  reportedReach: number | null;
   notes: string;
   isDemo: true;
 }
@@ -103,11 +119,7 @@ export interface TargetOrganisation {
   isDemo: true;
 }
 
-export type OutreachStatus =
-  | 'Identified'
-  | 'Outreach Logged'
-  | 'Responded'
-  | 'Enquiry Submitted';
+export type OutreachStatus = 'Identified' | 'Outreach Logged' | 'Responded' | 'Enquiry Submitted';
 
 export interface Prospect {
   id: string;
@@ -128,14 +140,28 @@ export interface Prospect {
   isDemo: true;
 }
 
+export type ArrivalMode =
+  | 'Campaign Link (UTM)'
+  | 'Website Referral'
+  | 'Direct Visit'
+  | 'Manual Internal Entry';
+
+/**
+ * How a buyer arrived. Direct visitors carry campaignId === null and are never
+ * credited to a campaign.
+ */
 export interface AttributionContext {
-  campaignId: string;
-  campaignCode: string;
-  campaignName: string;
+  campaignId: string | null;
+  campaignCode: string | null;
+  campaignName: string | null;
   channel: string;
   source: string;
+  medium: string;
+  content?: string;
+  term?: string;
+  referrer?: string;
   prospectId?: string;
-  arrivalMode: 'Simulated Campaign Link' | 'Direct Public Entry' | 'Manual Internal Entry';
+  arrivalMode: ArrivalMode;
 }
 
 export type OpportunityStage =
@@ -150,12 +176,39 @@ export type OpportunityStage =
 
 export type QualificationStatus = 'Pending Review' | 'Qualified' | 'Unqualified';
 
+export type PurchaseTimeline =
+  | 'Immediately'
+  | 'Within 1 month'
+  | '1–3 months'
+  | '3–6 months'
+  | 'Over 6 months'
+  | 'Not yet known';
+
 export interface TechnicalChecklist {
   siteTerrainReviewed: boolean;
   dutyCycleConfirmed: boolean;
   powertrainPreferenceConfirmed: boolean;
   sparesAndServiceChecked: boolean;
 }
+
+export interface NextAction {
+  description: string;
+  dueDate: string; // YYYY-MM-DD
+  ownerId: string | null;
+}
+
+export type OutcomeCategory =
+  | 'Technical fit confirmed'
+  | 'Price / commercial terms'
+  | 'Availability / lead time'
+  | 'Support & spares confidence'
+  | 'Relationship / responsiveness'
+  | 'Funding deferred'
+  | 'Chose competitor'
+  | 'Requirement cancelled'
+  | 'No response from buyer'
+  | 'Not a qualified requirement'
+  | 'Other';
 
 export interface Opportunity {
   id: string;
@@ -172,40 +225,76 @@ export interface Opportunity {
   city: string;
   application: string;
   quantity: number;
-  supplyPreference: 'Purchase' | 'Hire Enquiry' | 'Special Order';
+  supplyPreference: SupplyPreference;
   requirements: string;
   equipmentId: string;
   equipmentName: string;
   attribution: AttributionContext;
+  /** Anonymous session reference that submitted the enquiry, if online. */
+  sessionRef?: string;
   ownerId: string | null;
   qualificationStatus: QualificationStatus;
   qualificationNotes: string;
+  purchaseTimeline?: PurchaseTimeline;
+  /** Only when voluntarily provided by the buyer. */
+  budgetExpectation?: string;
+  decisionMaker?: string;
+  missingInformation?: string[];
   technicalAssessmentNotes: string;
   technicalChecklist: TechnicalChecklist;
+  /** Salesperson's estimate. Never counted as revenue. */
+  estimatedValueUsd?: number;
+  nextAction?: NextAction | null;
   outcomeReason?: string;
+  outcomeCategory?: OutcomeCategory;
+  /** Confirmed sales value — only set when an opportunity is Won. */
   recordedSalesValueUsd?: number;
   isDemo: true;
 }
 
-export type QuotationStatus = 'Draft' | 'Issued' | 'Revised' | 'Accepted' | 'Declined';
+export type QuotationStatus =
+  | 'Draft'
+  | 'Issued'
+  | 'Revision Requested'
+  | 'Superseded'
+  | 'Accepted'
+  | 'Declined'
+  | 'Expired';
+
+/** Internal review recorded manually — not an automated approval workflow. */
+export type QuotationReviewStatus = 'Not submitted' | 'Awaiting review' | 'Reviewed';
 
 export interface QuotationRecord {
   id: string;
   quoteRef: string;
+  version: number;
   opportunityId: string;
   equipmentId: string;
   equipmentName: string;
   quantity: number;
   unitPriceUsd: number;
   totalValueUsd: number;
+  currency: 'USD';
   issuedDate: string;
   validUntil: string;
   status: QuotationStatus;
+  reviewStatus: QuotationReviewStatus;
+  ownerId: string | null;
+  customerResponse?: string;
+  lastFollowUpAt?: string;
+  supersedesId?: string;
   notes: string;
   isDemo: true;
 }
 
-export type FollowUpType = 'Call' | 'Site Visit' | 'Technical Sheet' | 'Quote Review';
+export type FollowUpType =
+  | 'Call'
+  | 'WhatsApp'
+  | 'Email'
+  | 'Meeting'
+  | 'Site Visit'
+  | 'Technical Sheet'
+  | 'Quote Review';
 
 export interface FollowUpTask {
   id: string;
@@ -220,6 +309,35 @@ export interface FollowUpTask {
   isDemo: true;
 }
 
+export type CommunicationChannel = 'Phone' | 'WhatsApp' | 'Email' | 'Meeting' | 'Site Visit' | 'Other';
+
+export type CommunicationOutcome =
+  | 'Positive — moving forward'
+  | 'Information requested'
+  | 'Awaiting buyer decision'
+  | 'No response'
+  | 'Negative — not proceeding';
+
+export interface CommunicationRecord {
+  id: string;
+  timestamp: string;
+  staffId: string;
+  channel: CommunicationChannel;
+  direction: 'Outbound' | 'Inbound';
+  opportunityId?: string;
+  prospectId?: string;
+  contactName: string;
+  summary: string;
+  customerResponse: string;
+  outcome: CommunicationOutcome;
+  nextAction: string;
+  followUpDate?: string;
+  templateId?: string;
+  /** Recorded manually by staff — no channel integration exists. */
+  recordedManually: true;
+  isDemo: true;
+}
+
 export type ActivityCategory =
   | 'Attribution'
   | 'Assignment'
@@ -227,6 +345,8 @@ export type ActivityCategory =
   | 'Technical'
   | 'Quotation'
   | 'Follow-up'
+  | 'Communication'
+  | 'Next Action'
   | 'Outcome';
 
 export interface ActivityLogEntry {
@@ -248,35 +368,47 @@ export interface StaffMember {
   isDemo: true;
 }
 
-export type EngagementEventType =
-  | 'Product View'
-  | 'Spec Inspection'
+/** Buyer-journey interactions recorded on the public equipment experience. */
+export type BuyerEventType =
+  | 'Category Viewed'
+  | 'Product Viewed'
+  | 'Search Performed'
+  | 'Filter Applied'
   | 'Comparison Added'
+  | 'Technical Info Viewed'
+  | 'Resource Accessed'
   | 'Enquiry Started'
-  | 'Enquiry Submitted';
+  | 'Enquiry Submitted'
+  | 'Contact Action';
 
-export interface EquipmentEngagement {
-  equipmentId: string;
-  views: number;
-  specInspections: number;
-  comparisons: number;
-  purchaseInterest: number;
-  hireInterest: number;
-  specialOrderInterest: number;
-  lastActivityAt: string;
-}
+/**
+ * 'Fictional seed' — invented demonstration activity.
+ * 'Demo session' — generated by someone clicking through this prototype in a browser.
+ * Neither represents a real Nhaka buyer.
+ */
+export type BuyerEventOrigin = 'Fictional seed' | 'Demo session';
 
-export interface EngagementEvent {
+export interface BuyerEvent {
   id: string;
   timestamp: string;
-  equipmentId: string;
-  equipmentName: string;
-  eventType: EngagementEventType;
-  campaignCode: string;
+  /** Anonymous, random per-browser-session reference. Not a person. */
+  sessionRef: string;
+  type: BuyerEventType;
+  equipmentId?: string;
+  category?: EquipmentCategoryId;
+  /** Search term or filter value, where relevant. */
+  value?: string;
   detail: string;
+  campaignId: string | null;
+  source: string;
+  medium: string;
+  /** Set only when the visitor later identified themselves by submitting an enquiry. */
+  opportunityId?: string;
+  origin: BuyerEventOrigin;
 }
 
 export interface SystemState {
+  schemaVersion: 2;
   equipment: EquipmentItem[];
   campaigns: Campaign[];
   organisations: TargetOrganisation[];
@@ -284,10 +416,14 @@ export interface SystemState {
   opportunities: Opportunity[];
   quotations: QuotationRecord[];
   followUps: FollowUpTask[];
+  communications: CommunicationRecord[];
   activities: ActivityLogEntry[];
   staff: StaffMember[];
-  equipmentEngagement: EquipmentEngagement[];
-  engagementEvents: EngagementEvent[];
+  buyerEvents: BuyerEvent[];
+  /** Attribution of the current public visitor session. */
   activeAttribution: AttributionContext;
+  /** Anonymous reference for the current public visitor session. */
+  activeSessionRef: string;
+  /** Fixed demo clock so that overdue / ageing calculations are reproducible. */
   referenceNowIso: string;
 }
