@@ -15,7 +15,7 @@ export const SEED_EQUIPMENT: EquipmentItem[] = [
     availabilityNote: 'Pilot Showcase Unit — Confirmed on Enquiry',
     supplyModes: ['Purchase', 'Hire Enquiry', 'Special Order'],
     indicativeRangeLabel: 'Demonstration Record — Formal Quote Upon Assessment',
-    imageUrl: '/src/assets/images/demo_plate_compactor_1796237893238.jpg',
+    imageUrl: '/images/demo_plate_compactor_1796237893238.jpg',
     isFeaturedPilot: true,
     isDemo: true,
     keyHighlights: [
@@ -95,7 +95,7 @@ export const SEED_EQUIPMENT: EquipmentItem[] = [
     availabilityNote: 'Pilot Unit — Purchase & Short-Term Hire Enquiry',
     supplyModes: ['Purchase', 'Hire Enquiry'],
     indicativeRangeLabel: 'Demonstration Record — Request Technical Quote',
-    imageUrl: '/src/assets/images/demo_tamping_rammer_1796237893937.jpg',
+    imageUrl: '/images/demo_tamping_rammer_1796237893937.jpg',
     isFeaturedPilot: false,
     isDemo: true,
     keyHighlights: [
@@ -145,7 +145,7 @@ export const SEED_EQUIPMENT: EquipmentItem[] = [
     availabilityNote: 'Pilot Unit — Special Order & Fleet Purchase',
     supplyModes: ['Purchase', 'Special Order'],
     indicativeRangeLabel: 'Demonstration Record — Request Fleet Quote',
-    imageUrl: '/src/assets/images/demo_vibratory_roller_1796237894729.jpg',
+    imageUrl: '/images/demo_vibratory_roller_1796237894729.jpg',
     isFeaturedPilot: false,
     isDemo: true,
     keyHighlights: [
@@ -190,7 +190,7 @@ export const SEED_EQUIPMENT: EquipmentItem[] = [
     availabilityNote: 'Pilot Unit — Purchase, Hire & Special Order',
     supplyModes: ['Purchase', 'Hire Enquiry', 'Special Order'],
     indicativeRangeLabel: 'Demonstration Record — Request Batching Quote',
-    imageUrl: '/src/assets/images/demo_concrete_mixer_1796237892867.jpg',
+    imageUrl: '/images/demo_concrete_mixer_1796237892867.jpg',
     isFeaturedPilot: false,
     isDemo: true,
     keyHighlights: [

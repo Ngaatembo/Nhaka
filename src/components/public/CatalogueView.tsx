@@ -89,7 +89,7 @@ export const CatalogueView: React.FC<{ mode: 'discovery' | 'construction' }> = (
         <section className="grain relative overflow-hidden bg-ink-950 text-white">
           <div className="absolute inset-0">
             <SafeImage
-              src="/src/assets/images/hero_construction_compaction_1796237892677.jpg"
+              src="/images/hero_construction_compaction_1796237892677.jpg"
               alt=""
               className="h-full w-full object-cover opacity-55"
             />
