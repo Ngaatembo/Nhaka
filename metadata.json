@@ -1,0 +1,6 @@
+{
+  "name": "Nhaka Equipment Buyer Acquisition & Sales Intelligence System",
+  "description": "Interactive demonstration platform for Nhaka Construction Supplies (Pvt) Ltd connecting buyer acquisition, construction equipment discovery, sales operations, and reconciled management intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
