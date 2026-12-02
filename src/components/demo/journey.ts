@@ -19,12 +19,18 @@ export interface JourneyStep {
 
 /** Finds the opportunity created by the demo buyer in this run, if any. */
 export function journeyOpportunity(state: SystemState) {
-  return state.opportunities.find((o) => o.attribution.prospectId === DEMO_JOURNEY.prospectId);
+  // The demo buyer may arrive via the simulated arrival (prospect known) or via the real tagged
+  // campaign link (anonymous until the enquiry is submitted), so match either way.
+  return state.opportunities.find(
+    (o) =>
+      o.attribution.prospectId === DEMO_JOURNEY.prospectId ||
+      (o.companyName === DEMO_JOURNEY.company && o.attribution.campaignId === DEMO_JOURNEY.campaignId)
+  );
 }
 
 export function computeJourney(state: SystemState): JourneyStep[] {
   const opp = journeyOpportunity(state);
-  const arrived = state.activeAttribution.prospectId === DEMO_JOURNEY.prospectId || Boolean(opp);
+  const arrived = state.activeAttribution.campaignId === DEMO_JOURNEY.campaignId || Boolean(opp);
   const journeySessions = new Set(
     state.buyerEvents.filter((e) => e.origin === 'Demo session' && e.campaignId === DEMO_JOURNEY.campaignId).map((e) => e.sessionRef)
   );

@@ -473,7 +473,7 @@ export function computeIntelligenceReport(state: SystemState): IntelligenceRepor
       id: 'unassigned',
       tone: 'risk',
       title: `${unassigned.length} enquir${unassigned.length === 1 ? 'y has' : 'ies have'} no owner`,
-      detail: `${unassigned[0].companyName} has waited ${daysBetween(unassigned[0].createdAt, nowIso)} day(s). Unowned enquiries are the first place leads go cold.`,
+      detail: `${unassigned[0].companyName} ${(() => { const d = daysBetween(unassigned[0].createdAt, nowIso); return d <= 0 ? 'enquired today' : `has waited ${d} day${d === 1 ? '' : 's'}`; })()}. Unowned enquiries are the first place leads go cold.`,
       action: { label: 'Assign owner', section: 'opportunity_detail', opportunityId: unassigned[0].id },
     });
   }

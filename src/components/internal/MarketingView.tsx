@@ -72,7 +72,7 @@ const Demand: React.FC = () => {
             <tbody>
               {demand.map((d) => (
                 <tr key={d.equipmentId}>
-                  <td>
+                  <td className="min-w-[210px]">
                     <div className="font-semibold">{stripDemo(d.name)}</div>
                     <div className="font-mono text-[11px] text-fg-3">{d.code}</div>
                   </td>
@@ -85,7 +85,7 @@ const Demand: React.FC = () => {
                   <td className="num text-right font-semibold">{d.enquiries}</td>
                   <td className="num text-right">{d.quoted}</td>
                   <td className="num text-right">{d.won}</td>
-                  <td>{d.highEngagementLowEnquiry && <Signal tone="warn">High interest, few enquiries</Signal>}</td>
+                  <td className="min-w-[200px]">{d.highEngagementLowEnquiry && <Signal tone="warn">High interest, few enquiries</Signal>}</td>
                 </tr>
               ))}
             </tbody>
@@ -348,7 +348,7 @@ const Campaigns: React.FC = () => {
                 const camp = r.campaignId ? state.campaigns.find((c) => c.id === r.campaignId) : undefined;
                 return (
                   <tr key={r.key}>
-                    <td>
+                    <td className="min-w-[240px]">
                       <div className="font-semibold">{stripDemo(r.label)}</div>
                       <div className="font-mono text-[11px] text-fg-3">
                         {camp ? `${camp.utmSource} / ${camp.utmMedium} · ${camp.utmCampaign}` : r.medium}

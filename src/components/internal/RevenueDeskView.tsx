@@ -174,9 +174,9 @@ export const RevenueDeskView: React.FC = () => {
                 {respondedProspects.map((p) => {
                   const lastComm = state.communications.filter((c) => c.prospectId === p.id).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
                   return (
-                    <div key={p.id} className="flex flex-wrap items-center gap-4 px-4 py-3">
-                      <ArrowDownLeft className="h-4 w-4 text-warn" />
-                      <div className="min-w-0 flex-1">
+                    <div key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                      <ArrowDownLeft className="hidden h-4 w-4 text-warn sm:block" />
+                      <div className="min-w-[200px] flex-1">
                         <div className="font-semibold">
                           {stripDemo(p.contactName)} <span className="font-normal text-fg-3">· {stripDemo(p.organisationName)}</span>
                         </div>

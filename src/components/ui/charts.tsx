@@ -197,7 +197,7 @@ export const ColumnChart: React.FC<{
   data: Array<{ key: string; label: string; value: number; display: string; tooltip?: React.ReactNode }>;
   height?: number;
   tone?: BarTone;
-}> = ({ data, height = 180, tone = 'pos' }) => {
+}> = ({ data, height = 180, tone = 'ink' }) => {
   const [hover, setHover] = useState<string | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
   return (

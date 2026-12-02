@@ -346,9 +346,15 @@ export function submitPublicEnquiry(
     `Arrival: ${attribution.arrivalMode}${attribution.referrer ? ` · Referrer: ${attribution.referrer}` : ''}`
   );
 
-  const updatedProspects = attribution.prospectId
+  // Link to a known target contact: either carried by attribution, or because the buyer
+  // gave the same business email Nhaka already holds for that contact (exact match only).
+  const givenEmail = input.email.trim().toLowerCase();
+  const linkedProspectId =
+    attribution.prospectId ??
+    (givenEmail ? state.prospects.find((p) => p.email.trim().toLowerCase() === givenEmail)?.id : undefined);
+  const updatedProspects = linkedProspectId
     ? state.prospects.map((p) =>
-        p.id === attribution.prospectId
+        p.id === linkedProspectId
           ? {
               ...p,
               outreachStatus: 'Enquiry Submitted' as const,

@@ -290,3 +290,18 @@ test('isFollowUpOverdue checks date boundaries', () => {
   assert.equal(isFollowUpOverdue('2026-12-02', false, '2026-12-02'), false);
   assert.equal(isFollowUpOverdue('2026-12-01', true, '2026-12-02'), false);
 });
+
+test('enquiry from a known contact email links the target contact without changing attribution', () => {
+  let state = createInitialSeedState();
+  // Anonymous direct visitor: no prospect on attribution.
+  state = { ...state, activeAttribution: { ...DIRECT_ATTRIBUTION }, activeSessionRef: 'S-TEST09' };
+  const { state: s2, opportunity } = submitPublicEnquiry(state, { ...ENQUIRY, email: ' T.Mupfure@demo-contractor.invalid ' }, undefined, T('09:00'));
+  const pros = s2.prospects.find((p) => p.id === DEMO_JOURNEY.prospectId)!;
+  assert.equal(pros.outreachStatus, 'Enquiry Submitted');
+  assert.ok(pros.linkedOpportunityIds.includes(opportunity.id));
+  // Linking the contact never credits a campaign the visitor did not arrive through.
+  assert.equal(opportunity.attribution.campaignId, null);
+
+  const { state: s3 } = submitPublicEnquiry(state, { ...ENQUIRY, email: 'someone.else@demo.invalid' }, undefined, T('09:05'));
+  assert.equal(s3.prospects.find((p) => p.id === DEMO_JOURNEY.prospectId)!.outreachStatus, 'Responded');
+});
