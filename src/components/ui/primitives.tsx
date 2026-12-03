@@ -102,10 +102,11 @@ const STAGE_TONE: Record<OpportunityStage, Tone> = {
   'Follow-up': 'warn',
   Won: 'pos',
   Lost: 'risk',
+  Future: 'info',
 };
 
 export const StageBadge: React.FC<{ stage: OpportunityStage }> = ({ stage }) => (
-  <Chip tone={STAGE_TONE[stage]}>{stage}</Chip>
+  <Chip tone={STAGE_TONE[stage]}>{stage === 'Future' ? 'Future business' : stage}</Chip>
 );
 
 const QUOTE_TONE: Record<QuotationStatus, Tone> = {

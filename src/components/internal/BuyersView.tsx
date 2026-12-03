@@ -6,6 +6,7 @@ import { computeDeskItem, daysBetween } from '../../domain/revenueDesk';
 import { Avatar, Button, Chip, DemoTag, EmptyState, Notice, PageHeader, QuoteBadge, StageBadge, Tabs, cx } from '../ui/primitives';
 import { useDialogs } from './dialogs';
 import { dateTime, dueLabel, shortDate, stripDemo, usd } from '../../lib/format';
+import { STAGE_DEFINITIONS } from '../../domain/stages';
 
 /* ------------------------------ Opportunities ------------------------------ */
 
@@ -36,9 +37,9 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
             <option value="active">All active</option>
             <option value="closed">Closed (won / lost)</option>
             <option value="all">All</option>
-            {[...ACTIVE_STAGES, 'Won', 'Lost'].map((s) => (
+            {[...ACTIVE_STAGES, 'Won', 'Lost', 'Future'].map((s) => (
               <option key={s} value={s}>
-                {s}
+                {s === 'Future' ? 'Future business' : s}
               </option>
             ))}
           </select>
@@ -56,6 +57,17 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
           <b className="num text-fg">{rows.length}</b> records
         </span>
       </div>
+      <details className="mb-3 rounded-control border border-line bg-surface px-4 py-2.5 text-[13px]">
+        <summary className="cursor-pointer font-semibold text-fg-2">What each stage means</summary>
+        <dl className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-[180px_1fr]">
+          {STAGE_DEFINITIONS.map((d) => (
+            <React.Fragment key={d.stage}>
+              <dt className="font-medium text-fg">{d.label}</dt>
+              <dd className="text-fg-2">{d.entry}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      </details>
       {rows.length === 0 ? (
         <EmptyState title="No records match these filters" />
       ) : (
@@ -63,7 +75,7 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
         <ul className="space-y-3 md:hidden">
           {rows.map((d) => {
             const o = d.opportunity;
-            const closed = o.stage === 'Won' || o.stage === 'Lost';
+            const closed = o.stage === 'Won' || o.stage === 'Lost' || o.stage === 'Future';
             const due = o.nextAction ? dueLabel(o.nextAction.dueDate, state.referenceNowIso) : null;
             return (
               <li key={o.id}>
@@ -79,7 +91,7 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
                   <div className="mt-1 text-[12px] text-fg-3">Source: {o.attribution.campaignName ? stripDemo(o.attribution.campaignName) : o.attribution.source}</div>
                   <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3 text-[12.5px]">
                     <div className="min-w-0">
-                      {closed ? <span className="text-fg-3">Closed</span> : o.nextAction ? (
+                      {o.stage === 'Future' ? <span className="text-info">Revisit {o.revisitDate ? shortDate(o.revisitDate) : ''}</span> : closed ? <span className="text-fg-3">Closed</span> : o.nextAction ? (
                         <>
                           <div className="line-clamp-1">{o.nextAction.description}</div>
                           <div className={cx(due?.tone === 'risk' ? 'font-semibold text-risk' : due?.tone === 'warn' ? 'text-warn' : 'text-fg-3')}>{due?.text}</div>
@@ -112,7 +124,7 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
               {rows.map((d) => {
                 const o = d.opportunity;
                 const due = o.nextAction ? dueLabel(o.nextAction.dueDate, state.referenceNowIso) : null;
-                const closed = o.stage === 'Won' || o.stage === 'Lost';
+                const closed = o.stage === 'Won' || o.stage === 'Lost' || o.stage === 'Future';
                 return (
                   <tr key={o.id} className="row-link" onClick={() => openOpportunity(o.id)}>
                     <td>
@@ -143,7 +155,9 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
                       )}
                     </td>
                     <td className="max-w-[240px] text-[12.5px]">
-                      {closed ? (
+                      {o.stage === 'Future' ? (
+                        <span className="text-info">Revisit {o.revisitDate ? shortDate(o.revisitDate) : ''}</span>
+                      ) : closed ? (
                         <span className="text-fg-3">—</span>
                       ) : o.nextAction ? (
                         <>

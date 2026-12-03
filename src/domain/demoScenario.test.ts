@@ -153,3 +153,68 @@ test('24-hour reply promise: online only, earliest valid reply, late and waiting
   assert.equal(r2.late, lateCount - 1);
   assert.equal(r2.within24h, responsePromise({ ...s, communications: s.communications.filter((c) => c.opportunityId !== id) }).within24h + 1);
 });
+
+test('reply measure: unanswered attempts are not contact; duplicates do not change the result', async () => {
+  const { responsePromise } = await import('./afterSales');
+  let s = scenarioSubmitEnquiry(scenarioArrive(createInitialSeedState()), NOW).state;
+  const id = scenarioOpportunity(s)!.id;
+  const created = s.opportunities.find((o) => o.id === id)!.createdAt;
+  const at = (h: number) => new Date(Date.parse(created) + h * 3600e3).toISOString();
+  const comm = (h: number, outcome: string) => ({
+    id: `X-${h}-${outcome}`, timestamp: at(h), staffId: 'STF-01', channel: 'Phone', direction: 'Outbound', opportunityId: id,
+    contactName: 'x', summary: 'x', customerResponse: '', outcome, nextAction: '', recordedManually: true, isDemo: true,
+  });
+  s = { ...s, referenceNowIso: at(30), communications: [comm(2, 'No response') as never, ...s.communications] };
+  let r = responsePromise(s);
+  assert.ok(r.waitingPastPromise.includes(id), 'a failed call does not stop the 24-hour clock');
+  assert.ok(r.unsuccessfulAttempts >= 1);
+  s = { ...s, communications: [comm(5, 'Information requested') as never, comm(5, 'Information requested') as never, comm(28, 'Awaiting buyer decision') as never, ...s.communications] };
+  r = responsePromise(s);
+  assert.ok(!r.waitingPastPromise.includes(id));
+  const base = responsePromise({ ...s, communications: s.communications.filter((c) => c.opportunityId !== id) });
+  assert.equal(r.within24h, base.within24h + 1, 'earliest successful contact (5 h) counts once, despite a duplicate and a later contact');
+  assert.equal(r.late, base.late);
+});
+
+test('future business: leaves pipeline, not a loss, revisit scheduled, can be reopened', async () => {
+  const { recordFutureOutcome, reopenOpportunity } = await import('./workflows');
+  let s = scenarioSubmitEnquiry(scenarioArrive(createInitialSeedState()), NOW).state;
+  const id = scenarioOpportunity(s)!.id;
+  s = scenarioQuote(scenarioQualify(s, id, NOW), id, NOW);
+  const before = computeIntelligenceReport(s);
+  s = recordFutureOutcome(s, id, 'Waiting for tender or contract award', '2027-02-15', 'Tester', NOW);
+  const o = s.opportunities.find((x) => x.id === id)!;
+  assert.equal(o.stage, 'Future');
+  assert.equal(o.revisitDate, '2027-02-15');
+  assert.equal(o.nextAction?.dueDate, '2027-02-15');
+  const after = computeIntelligenceReport(s);
+  assert.equal(after.financial.lostCount, before.financial.lostCount, 'not counted as lost');
+  assert.equal(after.financial.activeQuotationValueUsd, before.financial.activeQuotationValueUsd - 3700, 'its quotation leaves open quotation value');
+  assert.ok(after.financial.estimatedPipelineUsd < before.financial.estimatedPipelineUsd, 'leaves the pipeline');
+  assert.equal(after.conversion.quotationToWin.denominator, before.conversion.quotationToWin.denominator, 'not a decided quote');
+  assert.ok(s.followUps.some((f) => f.opportunityId === id && !f.completed && f.dueDate === '2027-02-15'), 'revisit follow-up');
+  assert.ok(!computeRevenueDesk(s).some((d) => d.opportunity.id === id), 'off the active desk');
+  // Invalid date or empty reason is refused
+  assert.equal(recordFutureOutcome(s, id, '', '2027-02-15', 'T', NOW), s);
+  assert.equal(recordFutureOutcome(s, id, 'x', '2026-01-01', 'T', NOW), s, 'revisit date must be in the future');
+  s = reopenOpportunity(s, id, 'Tester', NOW);
+  assert.equal(s.opportunities.find((x) => x.id === id)!.stage, 'Qualified');
+  assert.ok(computeRevenueDesk(s).some((d) => d.opportunity.id === id), 'back on the desk');
+});
+
+test('sources: first known touch and enquiry source kept side by side', async () => {
+  const { originalSource, enquirySource } = await import('./stages');
+  const { DIRECT_ATTRIBUTION, submitPublicEnquiry } = await import('./workflows');
+  // Mupfure via the campaign link: both the same
+  let s = scenarioSubmitEnquiry(scenarioArrive(createInitialSeedState()), NOW).state;
+  const opp = scenarioOpportunity(s)!;
+  assert.equal(originalSource(s, opp).sameAsEnquiry, true);
+  // A researched contact who later enquires directly (matched by email): first touch is the outreach campaign
+  s = createInitialSeedState();
+  const pros = s.prospects.find((p) => p.id === 'PROS-005')!;
+  const res = submitPublicEnquiry({ ...s, activeAttribution: { ...DIRECT_ATTRIBUTION } }, { companyName: pros.organisationName, contactName: pros.contactName, role: pros.role, email: pros.email, phone: pros.phone, city: pros.city, application: 'Culvert casting', quantity: 1, supplyPreference: 'Purchase', requirements: '', equipmentId: 'EQ-MIX-350', purchaseTimeline: 'Not yet known', budgetExpectation: '', privacyAcknowledged: true }, undefined, NOW);
+  const first = originalSource(res.state, res.opportunity);
+  const via = enquirySource(res.state, res.opportunity);
+  assert.equal(first.sameAsEnquiry, false);
+  assert.notEqual(first.label, via.label);
+});

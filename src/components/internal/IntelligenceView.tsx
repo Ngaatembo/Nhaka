@@ -5,6 +5,7 @@ import { DemoTag, Figure, FigureStrip, Notice, PageHeader, Section } from '../ui
 import { ChartFrame, ColumnChart, FunnelChart, HBarChart, MiniTable, StatusStack } from '../ui/charts';
 import { InsightList } from './InsightList';
 import { stripDemo, usd } from '../../lib/format';
+import { BreakEven } from './BreakEven';
 
 const RateFigure: React.FC<{ label: string; r: Rate; sub: string }> = ({ label, r, sub }) => (
   <Figure
@@ -171,7 +172,7 @@ export const IntelligenceView: React.FC = () => {
         </ChartFrame>
       </div>
 
-      <Section className="mt-8" title="Source performance" description="Which sources produce qualified buyers and confirmed sales — not just enquiries. Direct visitors are never credited to a campaign.">
+      <Section className="mt-8" title="Source performance" description="What followed each enquiry source: qualified buyers and confirmed sales, not just enquiries. Counts describe what happened, not what each source caused. Direct visitors are never credited to a campaign.">
         <div className="panel overflow-x-auto">
           <table className="dtable">
             <thead>
@@ -183,7 +184,6 @@ export const IntelligenceView: React.FC = () => {
                 <th className="!text-right">Won</th>
                 <th className="!text-right">Confirmed sales</th>
                 <th className="!text-right">Actual cost</th>
-                <th className="!text-right">Sales per $1 spent</th>
               </tr>
             </thead>
             <tbody>
@@ -196,7 +196,6 @@ export const IntelligenceView: React.FC = () => {
                   <td className="num text-right">{s.won}</td>
                   <td className="num text-right font-semibold">{s.confirmedSalesUsd ? usd(s.confirmedSalesUsd) : '—'}</td>
                   <td className="num text-right">{s.actualCostUsd === null ? <span className="text-[12px] text-warn">Not supplied</span> : usd(s.actualCostUsd)}</td>
-                  <td className="num text-right">{s.salesPerCostDollar === null ? <span className="text-fg-3">—</span> : `$${s.salesPerCostDollar.toFixed(2)}`}</td>
                 </tr>
               ))}
             </tbody>
@@ -296,6 +295,10 @@ export const IntelligenceView: React.FC = () => {
             />
           )}
         </ChartFrame>
+      </div>
+
+      <div className="mt-8">
+        <BreakEven />
       </div>
 
       <Notice tone="neutral" className="mt-8">

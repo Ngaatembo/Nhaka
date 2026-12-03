@@ -88,6 +88,8 @@ export interface Store {
     updateCampaignCost: (campaignId: string, cost: number | null) => void;
     resetDemo: () => void;
     scheduleAfterSale: (oppId: string, choices: AfterSaleChoice[]) => void;
+    recordFuture: (oppId: string, reason: string, revisitDate: string) => void;
+    reopen: (oppId: string) => void;
     /** Presenter shortcuts for the five-part management demo (fictional buyer only). */
     presenterArrive: () => void;
     presenterCreateEnquiry: () => Opportunity;
@@ -255,6 +257,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       updateCampaignCost: (id, cost) => {
         setState((s) => wf.updateCampaignCost(s, id, cost));
         notify('Campaign cost updated');
+      },
+      recordFuture: (oppId, reason, revisitDate) => {
+        setState((s) => wf.recordFutureOutcome(s, oppId, reason, revisitDate, actor, now()));
+        notify(`Moved to future business · revisit ${revisitDate}`);
+      },
+      reopen: (oppId) => {
+        setState((s) => wf.reopenOpportunity(s, oppId, actor, now()));
+        notify('Opportunity reopened');
       },
       scheduleAfterSale: (oppId, choices) => {
         setState((s) => scheduleAfterSale(s, oppId, choices, actor, now()));

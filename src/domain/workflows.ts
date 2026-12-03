@@ -82,7 +82,8 @@ function patchOpportunity(
   return state.opportunities.map((o) => (o.id === opportunityId ? { ...o, ...patch(o) } : o));
 }
 
-export const isClosedStage = (stage: OpportunityStage) => stage === 'Won' || stage === 'Lost';
+/** Closed = no longer in the active pipeline: Won, Lost, or deferred to a future date. */
+export const isClosedStage = (stage: OpportunityStage) => stage === 'Won' || stage === 'Lost' || stage === 'Future';
 
 /* ------------------------------------------------------------------ */
 /* Attribution                                                          */
@@ -1086,6 +1087,65 @@ export function recordOpportunityOutcome(
       ),
       ...state.activities,
     ],
+  };
+}
+
+/**
+ * Future business: the buyer will decide later. The opportunity leaves the active pipeline
+ * (not counted as pipeline, quotation value or a loss) and gets one dated revisit follow-up.
+ */
+export function recordFutureOutcome(
+  state: SystemState,
+  opportunityId: string,
+  reason: string,
+  revisitDate: string,
+  actorName: string,
+  nowIso: string = state.referenceNowIso
+): SystemState {
+  const opp = state.opportunities.find((o) => o.id === opportunityId);
+  if (!opp || isClosedStage(opp.stage) || !reason.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(revisitDate) || revisitDate <= nowIso.slice(0, 10)) return state;
+  const assignee = opp.ownerId ?? state.staff[0]?.id ?? '';
+  // Open quotations will lapse before the revisit date: mark them expired so they leave quotation value.
+  const quotations = state.quotations.map((q) =>
+    q.opportunityId === opportunityId && (q.status === 'Issued' || q.status === 'Revision Requested' || q.status === 'Draft')
+      ? { ...q, status: 'Expired' as const }
+      : q
+  );
+  const followUps = state.followUps.map((f) =>
+    f.opportunityId === opportunityId && !f.completed ? { ...f, completed: true, completedAt: nowIso, notes: `${f.notes} (closed: deferred to a future date)`.trim() } : f
+  );
+  let next: SystemState = {
+    ...state,
+    quotations,
+    followUps,
+    opportunities: patchOpportunity(state, opportunityId, (o) => ({
+      stage: 'Future',
+      outcomeReason: reason.trim(),
+      revisitDate,
+      updatedAt: nowIso,
+      stageTimestamps: { ...o.stageTimestamps, Future: nowIso },
+    })),
+    activities: [
+      activity(state, opportunityId, nowIso, actorName, 'Outcome', `Deferred to future business · revisit ${revisitDate}`, reason.trim()),
+      ...state.activities,
+    ],
+  };
+  next = createFollowUp(next, { opportunityId, title: `Revisit: ${reason.trim()}`, type: 'Call', dueDate: revisitDate, assigneeId: assignee, notes: 'Future business revisit.' }, actorName, nowIso).state;
+  return {
+    ...next,
+    opportunities: patchOpportunity(next, opportunityId, () => ({ nextAction: { description: `Revisit: ${reason.trim()}`, dueDate: revisitDate, ownerId: assignee || null } })),
+  };
+}
+
+/** Bring a 'Future' opportunity back into the active pipeline. */
+export function reopenOpportunity(state: SystemState, opportunityId: string, actorName: string, nowIso: string = state.referenceNowIso): SystemState {
+  const opp = state.opportunities.find((o) => o.id === opportunityId);
+  if (!opp || opp.stage !== 'Future') return state;
+  const stage: OpportunityStage = opp.qualificationStatus === 'Qualified' ? 'Qualified' : opp.ownerId ? 'Assigned' : 'New Enquiry';
+  return {
+    ...state,
+    opportunities: patchOpportunity(state, opportunityId, (o) => ({ stage, updatedAt: nowIso, stageTimestamps: { ...o.stageTimestamps, [stage]: nowIso } })),
+    activities: [activity(state, opportunityId, nowIso, actorName, 'Outcome', `Reopened from future business to ${stage}`), ...state.activities],
   };
 }
 
