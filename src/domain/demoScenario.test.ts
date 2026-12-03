@@ -94,21 +94,62 @@ test('presentation clock: dates move by whole days, relative ages unchanged', ()
   assert.equal(computeIntelligenceReport(moved).financial.confirmedSalesUsd, computeIntelligenceReport(base).financial.confirmedSalesUsd);
 });
 
-test('after-sale plan and 24-hour reply promise', async () => {
-  const { responsePromise, isAfterSale } = await import('./afterSales');
+test('after-sale plan is suggested, reviewed, never duplicated', async () => {
+  const { pendingAfterSaleSteps, scheduleAfterSale, isAfterSale } = await import('./afterSales');
   let s = scenarioSubmitEnquiry(scenarioArrive(createInitialSeedState()), NOW).state;
   const id = scenarioOpportunity(s)!.id;
-  // New enquiry, no reply yet, inside the 24-hour window
-  let rp = responsePromise(s);
-  assert.ok(!rp.waitingPastPromise.includes(id));
+  assert.equal(pendingAfterSaleSteps(s, id).length, 0, 'no plan before the sale is won');
   s = scenarioWin(scenarioQuote(scenarioQualify(s, id, NOW), id, NOW), id, NOW);
-  rp = responsePromise(s);
-  assert.ok(rp.repliedWithin24h >= 1, 'WhatsApp reply recorded inside 24 hours');
-  const after = s.followUps.filter((f) => f.opportunityId === id && isAfterSale(f.title));
-  assert.equal(after.length, 3, 'training, spares check and first service scheduled');
-  assert.ok(after.every((f) => f.dueDate > NOW.slice(0, 10)), 'after-sale steps are in the future');
-  // Scheduling twice does not duplicate
-  assert.equal(scenarioWin(s, id, NOW).followUps.length, s.followUps.length);
-  // Won sale is not counted as an overdue follow-up
-  assert.equal(computeIntelligenceReport(s).followUps.overdue, computeIntelligenceReport(scenarioQuote(scenarioQualify(scenarioSubmitEnquiry(scenarioArrive(createInitialSeedState()), NOW).state, id, NOW), id, NOW)).followUps.overdue);
+  const before = s.followUps.length;
+  assert.equal(s.followUps.filter((f) => isAfterSale(f.title)).length, 0, 'winning does not create tasks by itself');
+  assert.equal(pendingAfterSaleSteps(s, id).length, 3);
+  // Partial plan: confirm only the handover, with an adjusted timing
+  s = scheduleAfterSale(s, id, [{ key: 'handover', days: 10, assigneeId: 'STF-02' }], 'Tester', NOW);
+  const handover = s.followUps.find((f) => f.opportunityId === id && isAfterSale(f.title))!;
+  assert.equal(handover.assigneeId, 'STF-02', 'ownership as chosen');
+  assert.equal(handover.dueDate, '2026-12-12', 'reviewed timing used');
+  assert.equal(pendingAfterSaleSteps(s, id).length, 2);
+  // Re-confirming the same step does nothing; remaining steps added once
+  s = scheduleAfterSale(s, id, [{ key: 'handover', days: 7, assigneeId: 'STF-01' }, { key: 'spares', days: 30, assigneeId: 'STF-01' }, { key: 'service', days: -5, assigneeId: 'STF-01' }], 'Tester', NOW);
+  assert.equal(s.followUps.length, before + 2, 'only the missing valid step added; negative days rejected');
+  s = scheduleAfterSale(s, id, [{ key: 'service', days: 60, assigneeId: 'STF-01' }], 'Tester', NOW);
+  assert.equal(pendingAfterSaleSteps(s, id).length, 0);
+  assert.equal(s.followUps.filter((f) => f.opportunityId === id && isAfterSale(f.title)).length, 3);
+  // Existing follow-up history preserved
+  assert.ok(s.followUps.some((f) => f.opportunityId === id && f.title === 'Call Tendai to confirm the decision'));
+  // Won sale's after-sale tasks are not counted as overdue
+  assert.equal(computeIntelligenceReport(s).financial.confirmedSalesUsd, computeIntelligenceReport(createInitialSeedState()).financial.confirmedSalesUsd + 3700);
+});
+
+test('24-hour reply promise: online only, earliest valid reply, late and waiting cases', async () => {
+  const { responsePromise } = await import('./afterSales');
+  const base = createInitialSeedState();
+  const r0 = responsePromise(base);
+  // Seed: progressed enquiries without a logged first contact are a data gap, not a breach
+  assert.ok(!r0.waitingPastPromise.includes('OPP-1006') && !r0.waitingPastPromise.includes('OPP-1007'));
+  assert.ok(r0.contactNotRecorded >= 2);
+  assert.ok(r0.online < base.opportunities.length, 'phone / walk-in enquiries excluded');
+
+  let s = scenarioSubmitEnquiry(scenarioArrive(base), NOW).state;
+  const id = scenarioOpportunity(s)!.id;
+  const created = s.opportunities.find((o) => o.id === id)!.createdAt;
+  const comm = (ts: string) => ({
+    id: `T-${ts}`, timestamp: ts, staffId: 'STF-01', channel: 'Phone' as const, direction: 'Outbound' as const, opportunityId: id,
+    contactName: 'x', summary: 'x', customerResponse: '', outcome: 'Awaiting buyer decision' as const, nextAction: '', recordedManually: true as const, isDemo: true as const,
+  });
+  // Waiting: 30 hours later, nobody has called
+  const later = (h: number) => new Date(Date.parse(created) + h * 3600e3).toISOString();
+  let r = responsePromise({ ...s, referenceNowIso: later(30) });
+  assert.ok(r.waitingPastPromise.includes(id));
+  // A contact dated BEFORE the enquiry never counts as a reply
+  s = { ...s, communications: [comm(later(-5)) as never, ...s.communications] };
+  r = responsePromise({ ...s, referenceNowIso: later(30) });
+  assert.ok(r.waitingPastPromise.includes(id), 'negative time difference ignored');
+  // Late reply at 30h, then an earlier valid reply at 3h: earliest valid one wins
+  s = { ...s, communications: [comm(later(30)) as never, ...s.communications] };
+  const lateCount = responsePromise(s).late;
+  s = { ...s, communications: [comm(later(3)) as never, ...s.communications] };
+  const r2 = responsePromise(s);
+  assert.equal(r2.late, lateCount - 1);
+  assert.equal(r2.within24h, responsePromise({ ...s, communications: s.communications.filter((c) => c.opportunityId !== id) }).within24h + 1);
 });

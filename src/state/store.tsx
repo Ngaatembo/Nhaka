@@ -16,7 +16,7 @@ import {
 } from '../domain/types';
 import { createPresentationState } from '../domain/seedData';
 import * as scenario from '../domain/demoScenario';
-import { scheduleAfterSale } from '../domain/afterSales';
+import { AfterSaleChoice, scheduleAfterSale } from '../domain/afterSales';
 import { computeIntelligenceReport, IntelligenceReport } from '../domain/intelligence';
 import { computeRevenueDesk, DeskItem } from '../domain/revenueDesk';
 import * as wf from '../domain/workflows';
@@ -87,6 +87,7 @@ export interface Store {
     addCampaign: (input: wf.AddCampaignInput) => void;
     updateCampaignCost: (campaignId: string, cost: number | null) => void;
     resetDemo: () => void;
+    scheduleAfterSale: (oppId: string, choices: AfterSaleChoice[]) => void;
     /** Presenter shortcuts for the five-part management demo (fictional buyer only). */
     presenterArrive: () => void;
     presenterCreateEnquiry: () => Opportunity;
@@ -240,10 +241,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         notify('Communication recorded');
       },
       recordOutcome: (oppId, outcome, reason, valueUsd, category) => {
-        setState((s) => {
-          const next = wf.recordOpportunityOutcome(s, oppId, outcome, reason, valueUsd, actor, now(), category);
-          return outcome === 'Won' ? scheduleAfterSale(next, oppId, actor, now()) : next;
-        });
+        setState((s) => wf.recordOpportunityOutcome(s, oppId, outcome, reason, valueUsd, actor, now(), category));
         notify(`Outcome recorded: ${outcome}`);
       },
       addProspect: (input) => {
@@ -257,6 +255,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       updateCampaignCost: (id, cost) => {
         setState((s) => wf.updateCampaignCost(s, id, cost));
         notify('Campaign cost updated');
+      },
+      scheduleAfterSale: (oppId, choices) => {
+        setState((s) => scheduleAfterSale(s, oppId, choices, actor, now()));
+        notify('After-sale follow-ups added');
       },
       presenterArrive: () => {
         setState((s) => ({ ...scenario.scenarioArrive(s), activeSessionRef: newSessionRef() }));
@@ -278,7 +280,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
       presenterRecordWin: (oppId) => {
         setState((s) => scenario.scenarioWin(s, oppId, now()));
-        notify('Buyer accepted: sale won, after-sale plan scheduled');
+        notify('Buyer accepted — sale recorded as won');
       },
       resetDemo: () => {
         try {

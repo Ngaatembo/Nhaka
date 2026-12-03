@@ -23,6 +23,7 @@ import { computeDeskItem } from '../../domain/revenueDesk';
 import { BuyerEventType, CommunicationChannel, OpportunityStage } from '../../domain/types';
 import { Avatar, Button, Chip, DemoTag, EmptyState, KeyValue, Notice, QuoteBadge, Signal, Tone, cx } from '../ui/primitives';
 import { StaffSelect, useDialogs } from './dialogs';
+import { AFTER_SALE_SUGGESTIONS, AfterSaleChoice, pendingAfterSaleSteps } from '../../domain/afterSales';
 import { contextActionsFor } from './contextActions';
 import { dateTime, dueLabel, shortDate, stripDemo, usd } from '../../lib/format';
 
@@ -441,6 +442,7 @@ export const OpportunityRecordView: React.FC = () => {
 
         {/* Right rail */}
         <aside className="space-y-6">
+          {opp.stage === 'Won' && <AfterSalePlan opportunityId={opp.id} defaultOwner={opp.ownerId} />}
           {!closed && ctx.length > 0 && (
             <div className="panel p-5">
               <div className="eyebrow mb-3 text-fg-3">Recommended next steps</div>
@@ -536,6 +538,77 @@ export const OpportunityRecordView: React.FC = () => {
           </div>
         </aside>
       </div>
+    </div>
+  );
+};
+
+/** Suggested after-sale plan: reviewed and confirmed by a person before any follow-up is created. */
+const AfterSalePlan: React.FC<{ opportunityId: string; defaultOwner: string | null }> = ({ opportunityId, defaultOwner }) => {
+  const { state, actions } = useStore();
+  const pending = pendingAfterSaleSteps(state, opportunityId);
+  const [days, setDays] = React.useState<Record<string, string>>(() => Object.fromEntries(AFTER_SALE_SUGGESTIONS.map((s) => [s.key, String(s.suggestedDays)])));
+  const [owner, setOwner] = React.useState<string>(defaultOwner ?? state.staff[0]?.id ?? '');
+  const [picked, setPicked] = React.useState<Record<string, boolean>>(() => Object.fromEntries(AFTER_SALE_SUGGESTIONS.map((s) => [s.key, true])));
+  const scheduledCount = AFTER_SALE_SUGGESTIONS.length - pending.length;
+  if (pending.length === 0) {
+    return (
+      <div className="panel p-5">
+        <h2 className="text-[15px] font-bold">After-sale plan</h2>
+        <p className="mt-1 text-[13px] text-fg-2">All {scheduledCount} suggested steps are in Follow-ups below.</p>
+      </div>
+    );
+  }
+  const choices: AfterSaleChoice[] = pending
+    .filter((p) => picked[p.key])
+    .map((p) => ({ key: p.key, days: Number(days[p.key]), assigneeId: owner }));
+  const invalid = choices.some((c) => !(c.days >= 0)) || !owner;
+  return (
+    <div className="panel border-pos/30 p-5">
+      <h2 className="text-[15px] font-bold">Suggested after-sale plan</h2>
+      <p className="mt-1 text-[13px] leading-snug text-fg-2">
+        Suggested timings only. Adjust them to Nhaka&apos;s own practice; nothing is added until you confirm.
+        {scheduledCount > 0 && ` ${scheduledCount} step${scheduledCount === 1 ? ' is' : 's are'} already scheduled.`}
+      </p>
+      <ul className="mt-3 space-y-2">
+        {pending.map((p) => (
+          <li key={p.key} className="flex items-center gap-2.5 rounded-control bg-paper px-3 py-2">
+            <input
+              type="checkbox"
+              id={`as-${p.key}`}
+              checked={picked[p.key]}
+              onChange={(e) => setPicked((x) => ({ ...x, [p.key]: e.target.checked }))}
+              className="h-4 w-4 accent-[var(--color-accent)]"
+            />
+            <label htmlFor={`as-${p.key}`} className="min-w-0 flex-1 text-[13.5px]">
+              {p.title.replace('After-sale: ', '').replace(/^./, (c) => c.toUpperCase())}
+            </label>
+            <label className="flex items-center gap-1 text-[12.5px] text-fg-3">
+              in
+              <input
+                type="number"
+                min={0}
+                aria-label={`Days until ${p.title}`}
+                value={days[p.key]}
+                onChange={(e) => setDays((x) => ({ ...x, [p.key]: e.target.value }))}
+                className="num w-14 rounded-md border border-line-strong bg-white px-1.5 py-1 text-right text-[13px] text-fg"
+              />
+              days
+            </label>
+          </li>
+        ))}
+      </ul>
+      <label className="mt-3 block text-[12.5px] text-fg-3" htmlFor="as-owner">
+        Responsible
+      </label>
+      <StaffSelect id="as-owner" value={owner} onChange={setOwner} className="mt-1 !py-1 text-[13px]" />
+      <Button
+        variant="primary"
+        className="mt-3 w-full"
+        disabled={choices.length === 0 || invalid}
+        onClick={() => actions.scheduleAfterSale(opportunityId, choices)}
+      >
+        Add {choices.length} follow-up{choices.length === 1 ? '' : 's'}
+      </Button>
     </div>
   );
 };

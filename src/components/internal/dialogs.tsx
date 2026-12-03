@@ -17,6 +17,7 @@ import { MESSAGE_TEMPLATES, fillTemplate } from '../../domain/templates';
 import { openQuotationFor } from '../../domain/revenueDesk';
 import { Button, Drawer, Field, Modal, Notice, cx } from '../ui/primitives';
 import { stripDemo, usd } from '../../lib/format';
+import { SPECIAL_ORDER_TERMS } from '../../domain/demoScenario';
 
 export type DialogState =
   | { kind: 'log'; opportunityId?: string; prospectId?: string; templateId?: string }
@@ -590,7 +591,8 @@ const QuoteModal: React.FC<{ opportunityId: string; onClose: () => void }> = ({ 
   const [qty, setQty] = useState(opp.quantity);
   const [validUntil, setValid] = useState(addDays(today(state.referenceNowIso), 14));
   const [status, setStatus] = useState<'Draft' | 'Issued'>('Issued');
-  const [notes, setNotes] = useState('');
+  // Nhaka's published special-order terms are pre-filled only when the buyer asked for a special order.
+  const [notes, setNotes] = useState(opp.supplyPreference === 'Special Order' ? SPECIAL_ORDER_TERMS : '');
   const total = (Number(unit) || 0) * qty;
   return (
     <Modal
