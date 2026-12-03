@@ -13,6 +13,7 @@ import { IntelligenceView } from './IntelligenceView';
 import { ResourcesView } from './ResourcesView';
 import { TeamView } from './TeamView';
 import { stripDemo } from '../../lib/format';
+import { BrandLogo } from '../shared/BrandLogo';
 
 const NAV: Array<{ id: InternalSection; label: string; icon: React.ReactNode; audience: string }> = [
   { id: 'desk', label: 'Revenue Desk', icon: <Inbox className="h-[18px] w-[18px]" />, audience: 'Today’s priority work' },
@@ -54,15 +55,15 @@ const Body: React.FC = () => {
   return (
     <div className="flex flex-1">
       <aside className="grain sticky top-11 hidden h-[calc(100vh-44px)] w-[248px] shrink-0 flex-col bg-ink-900 text-white lg:flex">
-        <div className="flex items-center gap-2.5 px-5 pb-5 pt-5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[7px] bg-accent font-display text-[17px] font-extrabold" style={{ fontStretch: '75%' }}>
-            N
-          </span>
-          <div className="leading-tight">
-            <div className="font-display text-[16px] font-bold" style={{ fontStretch: '82%' }}>
-              Nhaka Revenue
+        <div className="px-4 pb-5 pt-5">
+          <button type="button" onClick={() => goInternal('desk')} className="block w-full" aria-label="Nhaka Revenue workspace home">
+            <BrandLogo plate className="h-auto w-full max-w-[170px]" plateClassName="flex w-full justify-center px-3 py-2" />
+          </button>
+          <div className="mt-3 px-1 leading-tight">
+            <div className="font-display text-[15px] font-bold" style={{ fontStretch: '82%' }}>
+              Revenue workspace
             </div>
-            <div className="text-[11px] text-ink-400">Equipment sales workspace</div>
+            <div className="text-[11px] text-ink-400">Equipment sales</div>
           </div>
         </div>
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Workspace">
@@ -121,6 +122,9 @@ const Body: React.FC = () => {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="sticky top-11 z-30 border-b border-line bg-paper/92 backdrop-blur">
           <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
+            <button type="button" onClick={() => goInternal('desk')} className="shrink-0 lg:hidden" aria-label="Nhaka Revenue workspace home">
+              <BrandLogo className="h-9 w-auto" alt="Nhaka Construction Supplies" />
+            </button>
             <div className="hidden min-w-0 items-center gap-2 text-[13px] sm:flex">
               <span className="text-fg-3">Workspace</span>
               <span className="text-fg-3">/</span>

@@ -7,6 +7,7 @@ import { CatalogueView } from './CatalogueView';
 import { ProductView } from './ProductView';
 import { EnquiryView, ConfirmationView } from './EnquiryView';
 import { ContactView } from './ContactView';
+import { BrandLogo } from '../shared/BrandLogo';
 
 export const PublicApp: React.FC = () => {
   const { nav, goPublic, state } = useStore();
@@ -24,16 +25,8 @@ export const PublicApp: React.FC = () => {
     <div className="flex flex-1 flex-col bg-paper">
       <header className="sticky top-11 z-30 border-b border-line bg-paper/92 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-          <button type="button" onClick={() => goPublic({ page: 'discovery' })} className="flex items-center gap-2.5" aria-label="Nhaka Equipment home">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[7px] bg-ink-900 font-display text-[17px] font-extrabold text-white" style={{ fontStretch: '75%' }}>
-              N
-            </span>
-            <span className="leading-none">
-              <span className="block font-display text-[17px] font-bold text-fg" style={{ fontStretch: '82%' }}>
-                Nhaka Equipment
-              </span>
-              <span className="eyebrow !text-[9.5px] text-fg-3">Construction Supplies</span>
-            </span>
+          <button type="button" onClick={() => goPublic({ page: 'discovery' })} className="flex shrink-0 items-center" aria-label="Nhaka Equipment home">
+            <BrandLogo className="h-11 w-auto sm:h-12" alt="Nhaka Construction Supplies" />
           </button>
           <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Buyer navigation">
             {links.map((l) => (
@@ -87,10 +80,8 @@ export const PublicApp: React.FC = () => {
       <footer className="grain mt-16 bg-ink-950 text-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr]">
           <div>
-            <div className="font-display text-[22px] font-bold" style={{ fontStretch: '82%' }}>
-              Nhaka Construction Supplies
-            </div>
-            <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-ink-300">
+            <BrandLogo plate className="h-14 w-auto sm:h-16" plateClassName="px-3 py-2" />
+            <p className="mt-4 max-w-sm text-[14px] leading-relaxed text-ink-300">
               This equipment enquiry experience works alongside the official Nhaka website. Product details shown here are illustrative demonstration records.
             </p>
           </div>
