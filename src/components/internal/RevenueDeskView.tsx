@@ -22,7 +22,7 @@ const FILTER_MATCH: Record<FilterKey, (d: DeskItem) => boolean> = {
 };
 
 export const RevenueDeskView: React.FC = () => {
-  const { desk, state, currentStaffId, actor } = useStore();
+  const { desk, state, currentStaffId, actor, openOpportunity } = useStore();
   const open = useDialogs();
   const [scope, setScope] = useState<'mine' | 'all'>('all');
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -55,7 +55,7 @@ export const RevenueDeskView: React.FC = () => {
   return (
     <div className="anim-rise">
       <PageHeader
-        eyebrow={`${dateLabel} · demo clock`}
+        eyebrow={`${dateLabel} · fictional sample data`}
         title="What needs attention today"
         description="Every open opportunity, ranked by what will cost a sale if left: no owner, overdue promises, quotations waiting on us, and buyers who have gone quiet."
         actions={
@@ -94,7 +94,51 @@ export const RevenueDeskView: React.FC = () => {
           {rows.length === 0 ? (
             <EmptyState title="Nothing in this view">Every open opportunity in this filter has an owner, a next action and recent activity.</EmptyState>
           ) : (
-            <div className="panel overflow-hidden">
+            <>
+            {/* Mobile: one card per opportunity, no sideways scrolling */}
+            <ul className="space-y-3 md:hidden">
+              {rows.map((d) => {
+                const o = d.opportunity;
+                const due = o.nextAction ? dueLabel(o.nextAction.dueDate, todayIso) : null;
+                return (
+                  <li key={o.id}>
+                    <button type="button" onClick={() => openOpportunity(o.id)} className="panel block w-full p-4 text-left">
+                      <div className="flex items-start justify-between gap-3">
+                        {d.primary ? <Signal tone={SEV_TONE[d.primary.severity]}>{d.primary.label}</Signal> : <Chip tone="pos">On track</Chip>}
+                        <StageBadge stage={o.stage} />
+                      </div>
+                      <div className="mt-2.5 text-[15px] font-semibold text-fg">{stripDemo(o.companyName)}</div>
+                      <div className="text-[13px] text-fg-2">
+                        {o.quantity} × {stripDemo(o.equipmentName)}
+                      </div>
+                      <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
+                        <div className="min-w-0 text-[12.5px]">
+                          {o.nextAction ? (
+                            <>
+                              <div className="line-clamp-2 text-fg">{o.nextAction.description}</div>
+                              <div className={cx('mt-0.5 font-semibold', due?.tone === 'risk' ? 'text-risk' : due?.tone === 'warn' ? 'text-warn' : 'text-fg-3')}>{due?.text}</div>
+                            </>
+                          ) : (
+                            <span className="font-semibold text-warn">No next action set</span>
+                          )}
+                        </div>
+                        <div className="shrink-0 text-right">
+                          {d.value ? (
+                            <>
+                              <div className="num font-semibold">{usd(d.value.amountUsd)}</div>
+                              <div className="text-[11px] text-fg-3">{d.value.basis === 'Quotation' ? 'quoted' : 'estimate'}</div>
+                            </>
+                          ) : (
+                            <span className="text-[12px] text-fg-3">Value unknown</span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="panel hidden overflow-hidden md:block">
               <div className="overflow-x-auto">
                 <table className="dtable">
                   <thead>
@@ -164,6 +208,7 @@ export const RevenueDeskView: React.FC = () => {
                 </table>
               </div>
             </div>
+            </>
           )}
 
           {respondedProspects.length > 0 && (
@@ -214,7 +259,7 @@ const DeskPanel: React.FC<{ item: DeskItem }> = ({ item }) => {
             <span className="font-mono text-[11.5px] text-ink-300">{o.refCode}</span>
             <StageBadge stage={o.stage} />
           </div>
-          <div className="mt-2 font-display text-[21px] font-bold leading-tight" style={{ fontStretch: '85%' }}>
+          <div className="mt-2 font-display text-[21px] font-bold leading-tight">
             {stripDemo(o.companyName)}
           </div>
           <div className="mt-0.5 text-[13px] text-ink-300">
@@ -291,7 +336,7 @@ const DeskPanel: React.FC<{ item: DeskItem }> = ({ item }) => {
                 </div>
                 <div className="text-[12px] text-fg-3">Valid until {shortDate(item.openQuote.validUntil)}</div>
               </div>
-              <div className="num font-display text-[22px] font-bold" style={{ fontStretch: '85%' }}>
+              <div className="num font-display text-[22px] font-bold">
                 {usd(item.openQuote.totalValueUsd)}
               </div>
             </div>

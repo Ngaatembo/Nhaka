@@ -18,6 +18,7 @@ export type PublicRoute =
  * Internal navigation. Six primary areas plus the opportunity record and team settings.
  */
 export type InternalSection =
+  | 'overview'
   | 'desk'
   | 'buyers'
   | 'opportunity_detail'

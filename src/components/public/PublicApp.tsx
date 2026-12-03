@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useStore } from '../../state/store';
 import { OFFICIAL_NHAKA_LINKS } from '../../domain/seedData';
-import { Button, cx } from '../ui/primitives';
+import { Button, DemoTag, cx } from '../ui/primitives';
 import { CatalogueView } from './CatalogueView';
 import { ProductView } from './ProductView';
 import { EnquiryView, ConfirmationView } from './EnquiryView';
@@ -23,11 +23,12 @@ export const PublicApp: React.FC = () => {
 
   return (
     <div className="flex flex-1 flex-col bg-paper">
-      <header className="sticky top-11 z-30 border-b border-line bg-paper/92 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
           <button type="button" onClick={() => goPublic({ page: 'discovery' })} className="flex shrink-0 items-center" aria-label="Nhaka Equipment home">
             <BrandLogo className="h-11 w-auto sm:h-12" alt="Nhaka Construction Supplies" />
           </button>
+          <span className="hidden xl:inline-flex"><DemoTag>Prototype · fictional products</DemoTag></span>
           <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Buyer navigation">
             {links.map((l) => (
               <button
@@ -78,7 +79,7 @@ export const PublicApp: React.FC = () => {
       </main>
 
       <footer className="grain mt-16 bg-ink-950 text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr]">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-28 pt-12 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr]">
           <div>
             <BrandLogo plate className="h-14 w-auto sm:h-16" plateClassName="px-3 py-2" />
             <p className="mt-4 max-w-sm text-[14px] leading-relaxed text-ink-300">

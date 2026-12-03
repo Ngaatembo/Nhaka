@@ -22,7 +22,7 @@ export const ContactView: React.FC = () => {
         </div>
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
           <div className="eyebrow text-[#f0a46b]">Technical help</div>
-          <h1 className="mt-3 max-w-2xl text-[38px] font-extrabold leading-[1.02] sm:text-[52px]" style={{ fontStretch: '78%' }}>
+          <h1 className="mt-3 max-w-2xl text-[38px] font-extrabold leading-[1.02] sm:text-[52px]">
             Not sure which machine fits your site?
           </h1>
           <p className="mt-4 max-w-xl text-[16px] text-ink-200">

@@ -48,8 +48,8 @@ const EV_ICON: Partial<Record<BuyerEventType, React.ReactNode>> = {
 
 const Block: React.FC<{ title: string; action?: React.ReactNode; children: React.ReactNode; status?: React.ReactNode }> = ({ title, action, children, status }) => (
   <section className="panel p-5">
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
         <h2 className="text-[16px] font-bold">{title}</h2>
         {status}
       </div>
@@ -68,7 +68,7 @@ export const OpportunityRecordView: React.FC = () => {
     return (
       <EmptyState title="Opportunity not found">
         <Button className="mt-3" onClick={() => goInternal('desk')}>
-          Back to Revenue Desk
+          Back to Sales Priorities
         </Button>
       </EmptyState>
     );
@@ -94,7 +94,7 @@ export const OpportunityRecordView: React.FC = () => {
   return (
     <div className="anim-rise">
       <button type="button" onClick={() => goInternal('desk')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-2 hover:text-fg">
-        <ArrowLeft className="h-4 w-4" /> Revenue Desk
+        <ArrowLeft className="h-4 w-4" /> Sales Priorities
       </button>
 
       {/* Header */}
@@ -105,7 +105,7 @@ export const OpportunityRecordView: React.FC = () => {
               <div className="flex items-center gap-2 font-mono text-[12px] text-ink-300">
                 {opp.refCode} <DemoTag dark>Fictional</DemoTag>
               </div>
-              <h1 className="mt-1.5 text-[30px] font-bold leading-tight text-white" style={{ fontStretch: '82%' }}>
+              <h1 className="mt-1.5 text-[30px] font-bold leading-tight text-white">
                 {stripDemo(opp.companyName)}
               </h1>
               <div className="mt-1 text-[14px] text-ink-300">
@@ -116,19 +116,19 @@ export const OpportunityRecordView: React.FC = () => {
             <div className="flex gap-6 text-right">
               <div>
                 <div className="text-[11.5px] text-ink-400">Estimate</div>
-                <div className="num font-display text-[20px] font-bold" style={{ fontStretch: '85%' }}>
+                <div className="num font-display text-[20px] font-bold">
                   {usd(opp.estimatedValueUsd)}
                 </div>
               </div>
               <div>
                 <div className="text-[11.5px] text-ink-400">Quoted</div>
-                <div className="num font-display text-[20px] font-bold" style={{ fontStretch: '85%' }}>
+                <div className="num font-display text-[20px] font-bold">
                   {usd(quotes.find((q) => q.status !== 'Superseded' && q.status !== 'Draft')?.totalValueUsd)}
                 </div>
               </div>
               <div>
                 <div className="text-[11.5px] text-ink-400">Confirmed sale</div>
-                <div className={cx('num font-display text-[20px] font-bold', opp.stage === 'Won' ? 'text-[#6fd39b]' : 'text-ink-400')} style={{ fontStretch: '85%' }}>
+                <div className={cx('num font-display text-[20px] font-bold', opp.stage === 'Won' ? 'text-[#6fd39b]' : 'text-ink-400')}>
                   {opp.stage === 'Won' ? usd(opp.recordedSalesValueUsd) : '—'}
                 </div>
               </div>
@@ -212,7 +212,7 @@ export const OpportunityRecordView: React.FC = () => {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           {/* Qualification */}
           <Block
@@ -350,7 +350,7 @@ export const OpportunityRecordView: React.FC = () => {
           <Block
             title="Communication & activity history"
             action={
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex rounded-control border border-line-strong p-0.5 text-[12px] font-semibold">
                   {(['all', 'comms'] as const).map((f) => (
                     <button key={f} type="button" onClick={() => setTimelineFilter(f)} className={cx('rounded-[6px] px-2 py-1', timelineFilter === f ? 'bg-ink-900 text-white' : 'text-fg-2')}>

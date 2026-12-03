@@ -1,9 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 import { useStore } from '../../state/store';
 import { PurchaseTimeline, SupplyPreference } from '../../domain/types';
 import { EnquirySubmissionInput, validateEnquiryInput, ValidationErrors } from '../../domain/workflows';
-import { DEMO_JOURNEY } from '../../domain/seedData';
+import { DEMO_ENQUIRY } from '../../domain/seedData';
 import { SafeImage } from '../shared/SafeImage';
 import { Button, DemoTag, Field, Notice, cx } from '../ui/primitives';
 import { stripDemo } from '../../lib/format';
@@ -11,7 +11,7 @@ import { stripDemo } from '../../lib/format';
 const TIMELINES: PurchaseTimeline[] = ['Immediately', 'Within 1 month', '1–3 months', '3–6 months', 'Over 6 months', 'Not yet known'];
 
 export const EnquiryView: React.FC<{ equipmentId?: string; supplyPreference?: SupplyPreference }> = ({ equipmentId, supplyPreference }) => {
-  const { state, actions, goPublic } = useStore();
+  const { state, actions, goPublic, prefillTick } = useStore();
   const [form, setForm] = useState<EnquirySubmissionInput>({
     companyName: '',
     contactName: '',
@@ -49,26 +49,16 @@ export const EnquiryView: React.FC<{ equipmentId?: string; supplyPreference?: Su
     if (errors[k as string]) setErrors((e) => ({ ...e, [k as string]: '' }));
   };
 
+  // Presenter-controlled prefill (from the presentation guide), not shown to buyers.
   const fillDemo = () => {
     markStarted();
-    setForm((f) => ({
-      ...f,
-      companyName: DEMO_JOURNEY.company,
-      contactName: DEMO_JOURNEY.contact,
-      role: 'Plant & Procurement Manager',
-      email: 't.mupfure@demo-contractor.invalid',
-      phone: '+263 77 000 0101 (Demo)',
-      city: 'Msasa, Harare',
-      application: 'Industrial access road — crusher-run sub-base in 200 mm lifts, plus kerb-side block paving',
-      quantity: 2,
-      supplyPreference: 'Purchase',
-      requirements: 'Two forward plate compactors. Need paving pads and a list of routine wear parts. Site starts mid-December.',
-      equipmentId: f.equipmentId || DEMO_JOURNEY.equipmentId,
-      purchaseTimeline: 'Within 1 month',
-      privacyAcknowledged: true,
-    }));
+    setForm((f) => ({ ...f, ...DEMO_ENQUIRY, equipmentId: f.equipmentId || DEMO_ENQUIRY.equipmentId }));
     setErrors({});
   };
+  useEffect(() => {
+    if (prefillTick > 0) fillDemo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefillTick]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,9 +94,6 @@ export const EnquiryView: React.FC<{ equipmentId?: string; supplyPreference?: Su
                 A specialist reviews every enquiry against your site conditions before preparing a quotation. Clear details mean a faster, more accurate response.
               </p>
             </div>
-            <Button size="sm" variant="ghost" onClick={fillDemo} icon={<Sparkles className="h-3.5 w-3.5" />}>
-              Fill demo buyer
-            </Button>
           </div>
 
           <fieldset className="mt-8 border-t border-line pt-6">

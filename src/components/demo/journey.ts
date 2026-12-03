@@ -3,7 +3,7 @@ import { SystemState } from '../../domain/types';
 
 export type JourneyGo =
   | { kind: 'internal'; section: 'marketing'; tab: 'targets' | 'campaigns' | 'demand' }
-  | { kind: 'internal'; section: 'desk' | 'intelligence' }
+  | { kind: 'internal'; section: 'desk' | 'intelligence' | 'overview' }
   | { kind: 'record' }
   | { kind: 'arrive' }
   | { kind: 'public'; page: 'product' | 'enquiry' | 'discovery' };
@@ -15,6 +15,10 @@ export interface JourneyStep {
   hint: string;
   done: boolean;
   go: JourneyGo;
+  /** What to point at on screen when presenting this step. */
+  show?: string;
+  /** Optional presenter shortcut so the step can be shown without manual data entry. */
+  action?: { kind: 'arrive' | 'prefill' | 'createEnquiry' | 'advanceSales' | 'recordWin'; label: string };
 }
 
 /** Finds the opportunity created by the demo buyer in this run, if any. */
@@ -45,21 +49,50 @@ export function computeJourney(state: SystemState): JourneyStep[] {
     : false;
   const closed = opp ? opp.stage === 'Won' || opp.stage === 'Lost' : false;
 
+  const salesDone = Boolean(quote) && hasComm;
   return [
-    { n: 1, who: 'Marketing', title: 'Target buyer identified', hint: 'Mupfure Civil Works is on the target accounts list.', done: state.organisations.some((o) => o.id === DEMO_JOURNEY.organisationId), go: { kind: 'internal', section: 'marketing', tab: 'targets' } },
-    { n: 2, who: 'Marketing', title: 'Acquisition campaign recorded', hint: 'CMP-DEMO-01 with UTM link, owner and dates.', done: state.campaigns.some((c) => c.id === DEMO_JOURNEY.campaignId), go: { kind: 'internal', section: 'marketing', tab: 'campaigns' } },
-    { n: 3, who: 'Buyer', title: 'Buyer arrives from the campaign link', hint: 'Simulates Tendai clicking the tagged LinkedIn link.', done: arrived, go: { kind: 'arrive' } },
-    { n: 4, who: 'Buyer', title: 'Views and compares the plate compactor', hint: 'Open specifications and add it to a comparison.', done: browsed, go: { kind: 'public', page: 'product' } },
-    { n: 5, who: 'Buyer', title: 'Submits a structured enquiry', hint: 'Use “Fill demo buyer” on the form.', done: Boolean(opp), go: { kind: 'public', page: 'enquiry' } },
-    { n: 6, who: 'Sales', title: 'Enquiry appears on the Revenue Desk', hint: 'Flagged: needs an owner, not yet contacted.', done: Boolean(opp), go: { kind: 'internal', section: 'desk' } },
-    { n: 7, who: 'Sales', title: 'Salesperson assigned', hint: 'Assign an owner from the desk or record.', done: Boolean(opp?.ownerId), go: { kind: 'record' } },
-    { n: 8, who: 'Sales', title: 'Qualification completed', hint: 'Timeline, decision-maker, missing information.', done: opp?.qualificationStatus === 'Qualified', go: { kind: 'record' } },
-    { n: 9, who: 'Sales', title: 'Technical assessment recorded', hint: 'Site, duty cycle, power, spares checks.', done: Boolean(opp?.stageTimestamps['Technical Assessment']), go: { kind: 'record' } },
-    { n: 10, who: 'Sales', title: 'Quotation tracked', hint: 'Reference, version, value, validity, owner.', done: Boolean(quote), go: { kind: 'record' } },
-    { n: 11, who: 'Sales', title: 'Communication and follow-up logged', hint: 'Log a call or WhatsApp with a follow-up date.', done: hasComm && hasFollow, go: { kind: 'record' } },
-    { n: 12, who: 'Sales', title: 'Buyer decision recorded', hint: 'Accepted, declined or revision requested.', done: decided, go: { kind: 'record' } },
-    { n: 13, who: 'Sales', title: 'Won / lost outcome recorded', hint: 'With reason category and confirmed value.', done: closed, go: { kind: 'record' } },
-    { n: 14, who: 'Management', title: 'Revenue Intelligence reflects the outcome', hint: 'Confirmed sales, funnel and source progression update.', done: closed, go: { kind: 'internal', section: 'intelligence' } },
-    { n: 15, who: 'Marketing', title: 'Campaign and demand reports show the journey', hint: 'CMP-DEMO-01 progression and plate compactor demand.', done: closed, go: { kind: 'internal', section: 'marketing', tab: 'demand' } },
+    {
+      n: 1, who: 'Marketing', title: 'Identify a target organisation',
+      hint: 'Mupfure Civil Works: a Harare roadworks contractor researched as a likely compaction buyer, with its buying contact and role.',
+      show: 'Target organisations list, priority and why each was chosen.',
+      done: state.organisations.some((o) => o.id === DEMO_JOURNEY.organisationId),
+      go: { kind: 'internal', section: 'marketing', tab: 'targets' },
+    },
+    {
+      n: 2, who: 'Marketing', title: 'Attract and record buyer interest',
+      hint: 'A LinkedIn campaign aimed at roadworks contractors. Tendai clicks the tagged link, so his visit is credited to that campaign.',
+      show: 'Campaign record, then the buyer website showing the visit source.',
+      done: arrived,
+      go: { kind: 'internal', section: 'marketing', tab: 'campaigns' },
+      action: arrived ? undefined : { kind: 'arrive', label: 'Tendai arrives from the LinkedIn link' },
+    },
+    {
+      n: 3, who: 'Buyer', title: 'Equipment-specific enquiry',
+      hint: 'Tendai reads the plate compactor specifications, then sends a structured enquiry: application, quantity, site and timing.',
+      show: 'Product page → “Request a quote” form. Technical details are optional.',
+      done: Boolean(opp) || browsed,
+      go: { kind: 'public', page: opp ? 'product' : 'enquiry' },
+      action: opp ? undefined : { kind: 'prefill', label: 'Prefill Tendai’s enquiry on the form' },
+    },
+    {
+      n: 4, who: 'Sales', title: 'Sales qualifies, quotes and follows up',
+      hint: 'One connected record: owner, qualification, technical check, quotation, WhatsApp log and next follow-up date.',
+      show: 'The buyer record: source, equipment interest, timeline and every interaction in one place.',
+      done: salesDone,
+      go: opp ? { kind: 'record' } : { kind: 'internal', section: 'desk' },
+      action: !opp
+        ? { kind: 'createEnquiry', label: 'Create Tendai’s enquiry now' }
+        : !salesDone
+          ? { kind: 'advanceSales', label: 'Fill in the sales steps' }
+          : undefined,
+    },
+    {
+      n: 5, who: 'Management', title: 'Measure acquisition and sales outcomes',
+      hint: 'Management sees which campaign and equipment produced qualified opportunities, quotations and confirmed sales — kept separate from pipeline.',
+      show: 'Management Overview, then Commercial Intelligence.',
+      done: closed,
+      go: { kind: 'internal', section: 'overview' },
+      action: opp && salesDone && !closed && !decided ? { kind: 'recordWin', label: 'Record the win' } : undefined,
+    },
   ];
 }

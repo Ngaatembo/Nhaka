@@ -28,7 +28,7 @@
 
   --color-fg: #121a26;
   --color-fg-2: #4a5464;
-  --color-fg-3: #7a8291;
+  --color-fg-3: #69717f;
 
   --color-accent: #d4621b;
   --color-accent-strong: #b04f13;
@@ -43,8 +43,8 @@
   --color-info: #2c5a8c;
   --color-info-soft: #e4edf7;
 
-  --radius-panel: 14px;
-  --radius-control: 8px;
+  --radius-panel: 16px;
+  --radius-control: 10px;
 
   --shadow-panel: 0 1px 0 rgba(18, 26, 38, 0.04), 0 12px 32px -18px rgba(18, 26, 38, 0.18);
   --shadow-float: 0 24px 60px -20px rgba(10, 17, 29, 0.45);
@@ -63,8 +63,10 @@
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    font-stretch: 88%;
-    letter-spacing: -0.01em;
+    font-stretch: 100%;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -77,13 +79,13 @@
 
 @layer components {
   .num { font-variant-numeric: tabular-nums; }
-  .display-condensed { font-family: var(--font-display); font-stretch: 80%; letter-spacing: -0.02em; }
+  .display-condensed { font-family: var(--font-display); font-stretch: 100%; letter-spacing: -0.02em; }
 
   .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
@@ -117,9 +119,9 @@
     position: sticky; top: 0; z-index: 1;
     background: var(--color-paper);
     text-align: left;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 500;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--color-fg-3);

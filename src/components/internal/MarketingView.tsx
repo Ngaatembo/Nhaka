@@ -102,7 +102,7 @@ const Demand: React.FC = () => {
           <HBarChart compact labelWidth={170} data={report.technicalTopics.map((t) => ({ key: t.topic, label: t.topic, value: t.count, display: String(t.count) }))} />
         </ChartFrame>
         <div className="panel p-5">
-          <div className="mb-1 text-[15px] font-bold font-display" style={{ fontStretch: '88%' }}>
+          <div className="mb-1 text-[15px] font-bold font-display">
             What this means
           </div>
           <p className="mb-2 text-[12.5px] text-fg-3">Findings derived from the records above. Where data is too thin to conclude anything, it says so.</p>

@@ -71,7 +71,7 @@ export const ProductView: React.FC<{ equipmentId: string }> = ({ equipmentId }) 
           <div className="font-mono text-[12px] text-fg-3">
             {item.code} · {item.subCategory}
           </div>
-          <h1 className="mt-2 text-[34px] font-bold leading-[1.02] sm:text-[44px]" style={{ fontStretch: '80%' }}>
+          <h1 className="mt-2 text-[34px] font-bold leading-[1.02] sm:text-[44px]">
             {stripDemo(item.name)}
           </h1>
           <p className="mt-3 text-[15.5px] leading-relaxed text-fg-2">{item.shortSummary}</p>
@@ -80,7 +80,7 @@ export const ProductView: React.FC<{ equipmentId: string }> = ({ equipmentId }) 
             {item.keyHighlights.map((h, i) => (
               <div key={h.label} className={cx('py-3.5', i % 2 === 0 ? 'pr-4 border-r border-line' : 'pl-4', i < 2 && 'border-b border-line')}>
                 <dt className="text-[12px] text-fg-3">{h.label.replace(' (Demo)', '')}</dt>
-                <dd className="num mt-0.5 font-display text-[22px] font-bold" style={{ fontStretch: '85%' }}>
+                <dd className="num mt-0.5 font-display text-[22px] font-bold">
                   {h.value}
                 </dd>
               </div>
