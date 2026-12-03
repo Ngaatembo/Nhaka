@@ -4,9 +4,11 @@
   "name": "nhaka-systems",
   "compatibility_date": "2025-09-01",
   // Keep the free https://nhaka-systems.<account>.workers.dev address switched on.
-  // Without this, a deploy can turn it off again.
   "workers_dev": true,
   "preview_urls": true,
+  // Non-production branch builds run `wrangler preview`, which requires this block.
+  // Settings below (assets etc.) stay at the top level and apply to previews too.
+  "previews": {},
   // Static-only app: serve the Vite build output. Unknown paths fall back to
   // index.html so the single-page app handles them.
   "assets": {
