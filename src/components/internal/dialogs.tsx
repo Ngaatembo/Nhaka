@@ -28,7 +28,7 @@ export type DialogState =
   | { kind: 'quote'; opportunityId: string }
   | { kind: 'quoteResponse'; quotationId: string }
   | { kind: 'revise'; quotationId: string }
-  | { kind: 'outcome'; opportunityId: string; outcome?: 'Won' | 'Lost' }
+  | { kind: 'outcome'; opportunityId: string; outcome?: 'Won' | 'Lost' | 'Future' }
   | { kind: 'newEnquiry' };
 
 const DialogCtx = createContext<(d: DialogState) => void>(() => undefined);
@@ -762,16 +762,23 @@ const ReviseModal: React.FC<{ quotationId: string; onClose: () => void }> = ({ q
 const WON_REASONS: OutcomeCategory[] = ['Technical fit confirmed', 'Price / commercial terms', 'Availability / lead time', 'Support & spares confidence', 'Relationship / responsiveness', 'Other'];
 const LOST_REASONS: OutcomeCategory[] = ['Price / commercial terms', 'Chose competitor', 'Availability / lead time', 'Funding deferred', 'Requirement cancelled', 'No response from buyer', 'Not a qualified requirement', 'Other'];
 
-const OutcomeModal: React.FC<{ opportunityId: string; initial?: 'Won' | 'Lost'; onClose: () => void }> = ({ opportunityId, initial, onClose }) => {
+const FUTURE_REASONS = ['Waiting for tender or contract award', 'Waiting for funding or budget', 'Project starts later', 'Comparing suppliers, decision later', 'Other'];
+
+const OutcomeModal: React.FC<{ opportunityId: string; initial?: 'Won' | 'Lost' | 'Future'; onClose: () => void }> = ({ opportunityId, initial, onClose }) => {
   const { state, actions } = useStore();
   const opp = state.opportunities.find((o) => o.id === opportunityId)!;
   const quote = openQuotationFor(state, opportunityId) ?? state.quotations.filter((q) => q.opportunityId === opportunityId && q.status === 'Accepted')[0];
-  const [outcome, setOutcome] = useState<'Won' | 'Lost'>(initial ?? (opp.qualificationStatus === 'Unqualified' ? 'Lost' : 'Won'));
+  const [outcome, setOutcome] = useState<'Won' | 'Lost' | 'Future'>(initial ?? (opp.qualificationStatus === 'Unqualified' ? 'Lost' : 'Won'));
+  const [futureReason, setFutureReason] = useState(FUTURE_REASONS[0]);
+  const [revisit, setRevisit] = useState(addDays(today(state.referenceNowIso), 60));
   const [category, setCategory] = useState<OutcomeCategory>(opp.qualificationStatus === 'Unqualified' ? 'Not a qualified requirement' : 'Technical fit confirmed');
   const [reason, setReason] = useState('');
   const [value, setValue] = useState<string>(quote ? String(quote.totalValueUsd) : '');
   const reasons = outcome === 'Won' ? WON_REASONS : LOST_REASONS;
-  const valid = reason.trim() && (outcome === 'Lost' || Number(value) > 0);
+  const valid =
+    outcome === 'Future'
+      ? /^\d{4}-\d{2}-\d{2}$/.test(revisit) && revisit > today(state.referenceNowIso)
+      : reason.trim() && (outcome === 'Lost' || Number(value) > 0);
   return (
     <Modal
       open
@@ -783,20 +790,21 @@ const OutcomeModal: React.FC<{ opportunityId: string; initial?: 'Won' | 'Lost'; 
             Cancel
           </Button>
           <Button
-            variant={outcome === 'Won' ? 'primary' : 'danger'}
+            variant={outcome === 'Won' ? 'primary' : outcome === 'Future' ? 'dark' : 'danger'}
             disabled={!valid}
             onClick={() => {
-              actions.recordOutcome(opportunityId, outcome, reason, outcome === 'Won' ? Number(value) : undefined, category);
+              if (outcome === 'Future') actions.recordFuture(opportunityId, reason.trim() ? `${futureReason}: ${reason.trim()}` : futureReason, revisit);
+              else actions.recordOutcome(opportunityId, outcome, reason, outcome === 'Won' ? Number(value) : undefined, category);
               onClose();
             }}
           >
-            Record {outcome}
+            {outcome === 'Future' ? 'Move to future business' : `Record ${outcome}`}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-2">
-        {(['Won', 'Lost'] as const).map((o) => (
+      <div className="grid grid-cols-3 gap-2">
+        {(['Won', 'Lost', 'Future'] as const).map((o) => (
           <button
             key={o}
             type="button"
@@ -804,12 +812,34 @@ const OutcomeModal: React.FC<{ opportunityId: string; initial?: 'Won' | 'Lost'; 
               setOutcome(o);
               setCategory(o === 'Won' ? 'Technical fit confirmed' : 'Price / commercial terms');
             }}
-            className={cx('rounded-control border px-3 py-3 text-[15px] font-bold', outcome === o ? (o === 'Won' ? 'border-pos bg-pos-soft text-pos' : 'border-risk bg-risk-soft text-risk') : 'border-line-strong')}
+            className={cx(
+              'rounded-control border px-3 py-3 text-[15px] font-bold',
+              outcome === o ? (o === 'Won' ? 'border-pos bg-pos-soft text-pos' : o === 'Lost' ? 'border-risk bg-risk-soft text-risk' : 'border-info bg-info-soft text-info') : 'border-line-strong'
+            )}
           >
-            {o}
+            {o === 'Future' ? 'Later' : o}
           </button>
         ))}
       </div>
+      {outcome === 'Future' ? (
+      <div className="mt-4 grid gap-4">
+        <Field label="Why later">
+          {(id) => (
+            <select id={id} value={futureReason} onChange={(e) => setFutureReason(e.target.value)} className="field-input">
+              {FUTURE_REASONS.map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Revisit on" hint="A follow-up is created for this date. The opportunity leaves the active pipeline but is not counted as lost.">
+          {(id) => <input id={id} type="date" value={revisit} onChange={(e) => setRevisit(e.target.value)} className="field-input" />}
+        </Field>
+        <Field label="Detail" optional>
+          {(id) => <textarea id={id} value={reason} onChange={(e) => setReason(e.target.value)} className="field-input !min-h-[64px]" placeholder="What is the buyer waiting for?" />}
+        </Field>
+      </div>
+      ) : (
       <div className="mt-4 grid gap-4">
         <Field label={outcome === 'Won' ? 'Main reason we won' : 'Main reason we lost'}>
           {(id) => (
@@ -829,7 +859,10 @@ const OutcomeModal: React.FC<{ opportunityId: string; initial?: 'Won' | 'Lost'; 
           </Field>
         )}
       </div>
-      <p className="mt-3 text-[12px] text-fg-3">Open quotations and follow-ups on this record will be closed.</p>
+      )}
+      <p className="mt-3 text-[12px] text-fg-3">
+        {outcome === 'Future' ? 'Open quotations are marked expired and open follow-ups closed; one revisit follow-up is added.' : 'Open quotations and follow-ups on this record will be closed.'}
+      </p>
     </Modal>
   );
 };

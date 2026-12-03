@@ -43,8 +43,9 @@ export const ALL_STAGES: OpportunityStage[] = [
   'Follow-up',
   'Won',
   'Lost',
+  'Future',
 ];
-export const ACTIVE_STAGES = ALL_STAGES.filter((s) => s !== 'Won' && s !== 'Lost');
+export const ACTIVE_STAGES = ALL_STAGES.filter((s) => s !== 'Won' && s !== 'Lost' && s !== 'Future');
 
 export function isFollowUpOverdue(dueDate: string, completed: boolean, referenceDateStr: string): boolean {
   if (completed) return false;
@@ -267,7 +268,8 @@ export function computeIntelligenceReport(state: SystemState): IntelligenceRepor
   const qualifiedOpps = opps.filter(isQualified);
   const quotedOpps = opps.filter((o) => hasIssuedQuote(state, o.id));
   const quotedQualified = qualifiedOpps.filter((o) => hasIssuedQuote(state, o.id));
-  const quotedDecided = quotedOpps.filter((o) => isClosedStage(o.stage));
+  // Only Won or Lost are decisions; a deferred ('Future') opportunity is not counted as decided.
+  const quotedDecided = quotedOpps.filter((o) => o.stage === 'Won' || o.stage === 'Lost');
   const funnel: FunnelStep[] = [
     { key: 'enquiries', label: 'Enquiries received', count: opps.length, note: 'All structured and manual enquiries' },
     { key: 'qualified', label: 'Qualified', count: qualifiedOpps.length, note: 'Genuine requirement confirmed' },

@@ -296,7 +296,7 @@ const AddCampaignDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           {(id) => <input id={id} type="date" value={f.endDate} onChange={(e) => set('endDate', e.target.value)} className="field-input" />}
         </Field>
         <Field label="Owner">{(id) => <StaffSelect id={id} value={f.ownerId} onChange={(v) => set('ownerId', v)} />}</Field>
-        <Field label="Actual cost (USD)" optional hint="Leave blank until Nhaka supplies real spend. No ROI is shown without it.">
+        <Field label="Actual cost (USD)" optional hint="Leave blank until Nhaka supplies real spend. Spend is shown beside confirmed sales; no ROI or profit is calculated.">
           {(id) => <input id={id} inputMode="decimal" value={f.cost} onChange={(e) => set('cost', e.target.value)} className="field-input" />}
         </Field>
         <Field label="Notes" optional className="sm:col-span-2">
@@ -314,8 +314,8 @@ const Campaigns: React.FC = () => {
   return (
     <div className="space-y-6">
       <Notice tone="neutral">
-        Each row follows buyers from first arrival through to confirmed sales. Visitors who arrived directly are never credited to a campaign. Cost-based figures appear only
-        where Nhaka has recorded actual spend <b>and</b> there are confirmed outcomes.
+        Each row follows buyers from the source of their enquiry through to confirmed sales. Visitors who arrived directly are never credited to a campaign. Counts show
+        what happened after each source, not how much each source <i>caused</i>: buyers often meet several touches, so spend is shown beside results, never divided into a return.
       </Notice>
       <Section
         title="Campaign and source progression"
@@ -340,7 +340,6 @@ const Campaigns: React.FC = () => {
                 <th className="!text-right">Confirmed sales</th>
                 <th className="!text-right">Actual cost</th>
                 <th className="!text-right">Cost / qualified</th>
-                <th className="!text-right">Sales per $1</th>
               </tr>
             </thead>
             <tbody>
@@ -369,7 +368,6 @@ const Campaigns: React.FC = () => {
                     <td className={cx('num text-right font-semibold', r.confirmedSalesUsd > 0 && 'text-pos')}>{r.confirmedSalesUsd > 0 ? usd(r.confirmedSalesUsd) : '—'}</td>
                     <td className="text-right">{camp ? <CostEditor campaignId={camp.id} value={camp.actualCostUsd} /> : <span className="text-fg-3">—</span>}</td>
                     <td className="num text-right">{r.costPerQualifiedUsd === null ? <span className="text-fg-3">—</span> : usd(r.costPerQualifiedUsd)}</td>
-                    <td className="num text-right">{r.salesPerCostDollar === null ? <span className="text-fg-3">—</span> : `$${r.salesPerCostDollar.toFixed(2)}`}</td>
                   </tr>
                 );
               })}

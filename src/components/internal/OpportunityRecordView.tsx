@@ -23,6 +23,7 @@ import { computeDeskItem } from '../../domain/revenueDesk';
 import { BuyerEventType, CommunicationChannel, OpportunityStage } from '../../domain/types';
 import { Avatar, Button, Chip, DemoTag, EmptyState, KeyValue, Notice, QuoteBadge, Signal, Tone, cx } from '../ui/primitives';
 import { StaffSelect, useDialogs } from './dialogs';
+import { enquirySource, originalSource } from '../../domain/stages';
 import { AFTER_SALE_SUGGESTIONS, AfterSaleChoice, pendingAfterSaleSteps } from '../../domain/afterSales';
 import { contextActionsFor } from './contextActions';
 import { dateTime, dueLabel, shortDate, stripDemo, usd } from '../../lib/format';
@@ -76,7 +77,10 @@ export const OpportunityRecordView: React.FC = () => {
   }
   const item = computeDeskItem(state, opp);
   const ctx = contextActionsFor(item);
-  const closed = opp.stage === 'Won' || opp.stage === 'Lost';
+  const closed = opp.stage === 'Won' || opp.stage === 'Lost' || opp.stage === 'Future';
+  const future = opp.stage === 'Future';
+  const firstTouch = originalSource(state, opp);
+  const enquiryVia = enquirySource(state, opp);
   const quotes = state.quotations.filter((q) => q.opportunityId === opp.id).sort((a, b) => b.version - a.version || b.issuedDate.localeCompare(a.issuedDate));
   const followUps = state.followUps.filter((f) => f.opportunityId === opp.id).sort((a, b) => Number(a.completed) - Number(b.completed) || a.dueDate.localeCompare(b.dueDate));
   const comms = state.communications.filter((c) => c.opportunityId === opp.id);
@@ -186,7 +190,12 @@ export const OpportunityRecordView: React.FC = () => {
             <CalendarClock className={cx('h-5 w-5 shrink-0', due?.tone === 'risk' ? 'text-risk' : 'text-fg-3')} />
             <div className="min-w-0 flex-1">
               <div className="text-[11.5px] text-fg-3">Next action</div>
-              {closed ? (
+              {future ? (
+                <div className="text-[13.5px] font-semibold">
+                  Future business · revisit {opp.revisitDate ? shortDate(opp.revisitDate) : 'date not set'}
+                  <span className="ml-1 text-[12px] font-normal text-fg-3">{opp.outcomeReason}</span>
+                </div>
+              ) : closed ? (
                 <div className="text-[13.5px] text-fg-2">Closed — no further action</div>
               ) : opp.nextAction ? (
                 <div className="text-[13.5px] font-semibold">
@@ -200,6 +209,11 @@ export const OpportunityRecordView: React.FC = () => {
             {!closed && (
               <Button size="sm" variant="ghost" onClick={() => open({ kind: 'nextAction', opportunityId: opp.id })} icon={<Pencil className="h-3.5 w-3.5" />}>
                 {opp.nextAction ? 'Change' : 'Set'}
+              </Button>
+            )}
+            {future && (
+              <Button size="sm" variant="secondary" onClick={() => actions.reopen(opp.id)}>
+                Reopen
               </Button>
             )}
           </div>
@@ -416,18 +430,21 @@ export const OpportunityRecordView: React.FC = () => {
           {/* Outcome */}
           <Block title="Outcome">
             {closed ? (
-              <div className={cx('rounded-control p-4', opp.stage === 'Won' ? 'bg-pos-soft' : 'bg-risk-soft')}>
-                <div className={cx('text-[18px] font-bold', opp.stage === 'Won' ? 'text-pos' : 'text-risk')}>
-                  {opp.stage}
+              <div className={cx('rounded-control p-4', opp.stage === 'Won' ? 'bg-pos-soft' : future ? 'bg-info-soft' : 'bg-risk-soft')}>
+                <div className={cx('text-[18px] font-bold', opp.stage === 'Won' ? 'text-pos' : future ? 'text-info' : 'text-risk')}>
+                  {future ? `Future business · revisit ${opp.revisitDate ? shortDate(opp.revisitDate) : ''}` : opp.stage}
                   {opp.stage === 'Won' && <span className="num ml-2">{usd(opp.recordedSalesValueUsd)} confirmed</span>}
                 </div>
-                <div className="mt-1 text-[13px] font-semibold">{opp.outcomeCategory ?? 'Reason category not recorded'}</div>
+                {!future && <div className="mt-1 text-[13px] font-semibold">{opp.outcomeCategory ?? 'Reason category not recorded'}</div>}
                 <p className="mt-0.5 text-[13px] text-fg-2">{opp.outcomeReason}</p>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[13px] text-fg-3">Record the buyer&apos;s final decision with a reason, so management can see why deals are won or lost.</p>
-                <div className="flex gap-2">
+                <p className="text-[13px] text-fg-3">Record the buyer&apos;s decision with a reason, so management can see why deals are won, lost or put off.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={() => open({ kind: 'outcome', opportunityId: opp.id, outcome: 'Future' })}>
+                    Decide later
+                  </Button>
                   <Button variant="danger" onClick={() => open({ kind: 'outcome', opportunityId: opp.id, outcome: 'Lost' })}>
                     Record lost
                   </Button>
@@ -496,7 +513,20 @@ export const OpportunityRecordView: React.FC = () => {
           </div>
 
           <div className="panel p-5">
-            <h2 className="mb-3 text-[15px] font-bold">Original source</h2>
+            <h2 className="mb-3 text-[15px] font-bold">Where this buyer came from</h2>
+            <div className="mb-3 grid gap-2 text-[13px]">
+              <div className="rounded-control bg-paper px-3 py-2">
+                <div className="text-[12px] text-fg-3">First known touch</div>
+                <div className="font-semibold">{stripDemo(firstTouch.label)}</div>
+                <div className="text-[12px] text-fg-3">{firstTouch.detail}</div>
+              </div>
+              <div className="rounded-control bg-paper px-3 py-2">
+                <div className="text-[12px] text-fg-3">Enquiry came through</div>
+                <div className="font-semibold">{stripDemo(enquiryVia.label)}</div>
+                <div className="text-[12px] text-fg-3">{enquiryVia.detail}</div>
+              </div>
+              <p className="text-[11.5px] text-fg-3">Both are recorded; neither is treated as the cause of the sale.</p>
+            </div>
             <KeyValue
               items={[
                 ['Campaign', campaign ? <span key="c">{stripDemo(campaign.name)} <span className="font-mono text-[11px] text-fg-3">{campaign.code}</span></span> : <span className="text-fg-2">None — {opp.attribution.source}</span>],

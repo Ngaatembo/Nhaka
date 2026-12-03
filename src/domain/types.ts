@@ -173,7 +173,9 @@ export type OpportunityStage =
   | 'Quotation Issued'
   | 'Follow-up'
   | 'Won'
-  | 'Lost';
+  | 'Lost'
+  /** Not now: the buyer expects to decide later (tender, funding, project start). Not pipeline, not lost. */
+  | 'Future';
 
 export type QualificationStatus = 'Pending Review' | 'Qualified' | 'Unqualified';
 
@@ -247,6 +249,8 @@ export interface Opportunity {
   estimatedValueUsd?: number;
   nextAction?: NextAction | null;
   outcomeReason?: string;
+  /** Date to revisit a 'Future' opportunity. */
+  revisitDate?: string;
   outcomeCategory?: OutcomeCategory;
   /** Confirmed sales value — only set when an opportunity is Won. */
   recordedSalesValueUsd?: number;
