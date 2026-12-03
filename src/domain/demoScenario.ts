@@ -9,6 +9,7 @@
 import { SystemState } from './types';
 import { DEMO_ENQUIRY, DEMO_JOURNEY } from './seedData';
 import * as wf from './workflows';
+import { scheduleAfterSale } from './afterSales';
 
 export const DEMO_OWNER_ID = 'STF-01';
 export const DEMO_UNIT_PRICE_USD = 1850;
@@ -90,7 +91,7 @@ export function scenarioQuote(state: SystemState, oppId: string, nowIso: string)
         quantity: 2,
         validUntil: wf.addDays(today, 14),
         status: 'Issued',
-        notes: 'Fictional price. Includes paving pads.',
+        notes: 'Fictional price. Includes paving pads. Stock item; if supplied as a special order, Nhaka terms apply: 60% deposit, balance on arrival.',
         reviewStatus: 'Reviewed',
       },
       who,
@@ -128,5 +129,6 @@ export function scenarioWin(state: SystemState, oppId: string, nowIso: string): 
   const q = s.quotations.find((x) => x.opportunityId === oppId && (x.status === 'Issued' || x.status === 'Revision Requested'));
   if (q) s = wf.updateQuotationStatus(s, q.id, 'Accepted', who, nowIso, 'Accepted by WhatsApp; purchase order to follow.');
   const value = q?.totalValueUsd ?? DEMO_UNIT_PRICE_USD * 2;
-  return wf.recordOpportunityOutcome(s, oppId, 'Won', 'Technical fit confirmed and a quick answer on paving pads.', value, who, nowIso, 'Technical fit confirmed');
+  s = wf.recordOpportunityOutcome(s, oppId, 'Won', 'Technical fit confirmed and a quick answer on paving pads.', value, who, nowIso, 'Technical fit confirmed');
+  return scheduleAfterSale(s, oppId, who, nowIso);
 }

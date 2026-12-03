@@ -16,6 +16,7 @@ import {
 } from '../domain/types';
 import { createPresentationState } from '../domain/seedData';
 import * as scenario from '../domain/demoScenario';
+import { scheduleAfterSale } from '../domain/afterSales';
 import { computeIntelligenceReport, IntelligenceReport } from '../domain/intelligence';
 import { computeRevenueDesk, DeskItem } from '../domain/revenueDesk';
 import * as wf from '../domain/workflows';
@@ -239,7 +240,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         notify('Communication recorded');
       },
       recordOutcome: (oppId, outcome, reason, valueUsd, category) => {
-        setState((s) => wf.recordOpportunityOutcome(s, oppId, outcome, reason, valueUsd, actor, now(), category));
+        setState((s) => {
+          const next = wf.recordOpportunityOutcome(s, oppId, outcome, reason, valueUsd, actor, now(), category);
+          return outcome === 'Won' ? scheduleAfterSale(next, oppId, actor, now()) : next;
+        });
         notify(`Outcome recorded: ${outcome}`);
       },
       addProspect: (input) => {
@@ -274,7 +278,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
       presenterRecordWin: (oppId) => {
         setState((s) => scenario.scenarioWin(s, oppId, now()));
-        notify('Buyer accepted — sale recorded as won');
+        notify('Buyer accepted: sale won, after-sale plan scheduled');
       },
       resetDemo: () => {
         try {

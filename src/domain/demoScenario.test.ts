@@ -93,3 +93,22 @@ test('presentation clock: dates move by whole days, relative ages unchanged', ()
   assert.deepEqual(desk1, desk0);
   assert.equal(computeIntelligenceReport(moved).financial.confirmedSalesUsd, computeIntelligenceReport(base).financial.confirmedSalesUsd);
 });
+
+test('after-sale plan and 24-hour reply promise', async () => {
+  const { responsePromise, isAfterSale } = await import('./afterSales');
+  let s = scenarioSubmitEnquiry(scenarioArrive(createInitialSeedState()), NOW).state;
+  const id = scenarioOpportunity(s)!.id;
+  // New enquiry, no reply yet, inside the 24-hour window
+  let rp = responsePromise(s);
+  assert.ok(!rp.waitingPastPromise.includes(id));
+  s = scenarioWin(scenarioQuote(scenarioQualify(s, id, NOW), id, NOW), id, NOW);
+  rp = responsePromise(s);
+  assert.ok(rp.repliedWithin24h >= 1, 'WhatsApp reply recorded inside 24 hours');
+  const after = s.followUps.filter((f) => f.opportunityId === id && isAfterSale(f.title));
+  assert.equal(after.length, 3, 'training, spares check and first service scheduled');
+  assert.ok(after.every((f) => f.dueDate > NOW.slice(0, 10)), 'after-sale steps are in the future');
+  // Scheduling twice does not duplicate
+  assert.equal(scenarioWin(s, id, NOW).followUps.length, s.followUps.length);
+  // Won sale is not counted as an overdue follow-up
+  assert.equal(computeIntelligenceReport(s).followUps.overdue, computeIntelligenceReport(scenarioQuote(scenarioQualify(scenarioSubmitEnquiry(scenarioArrive(createInitialSeedState()), NOW).state, id, NOW), id, NOW)).followUps.overdue);
+});
