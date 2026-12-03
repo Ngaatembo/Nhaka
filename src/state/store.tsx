@@ -16,6 +16,7 @@ import {
 } from '../domain/types';
 import { createPresentationState } from '../domain/seedData';
 import * as scenario from '../domain/demoScenario';
+import { AfterSaleChoice, scheduleAfterSale } from '../domain/afterSales';
 import { computeIntelligenceReport, IntelligenceReport } from '../domain/intelligence';
 import { computeRevenueDesk, DeskItem } from '../domain/revenueDesk';
 import * as wf from '../domain/workflows';
@@ -86,6 +87,7 @@ export interface Store {
     addCampaign: (input: wf.AddCampaignInput) => void;
     updateCampaignCost: (campaignId: string, cost: number | null) => void;
     resetDemo: () => void;
+    scheduleAfterSale: (oppId: string, choices: AfterSaleChoice[]) => void;
     /** Presenter shortcuts for the five-part management demo (fictional buyer only). */
     presenterArrive: () => void;
     presenterCreateEnquiry: () => Opportunity;
@@ -253,6 +255,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       updateCampaignCost: (id, cost) => {
         setState((s) => wf.updateCampaignCost(s, id, cost));
         notify('Campaign cost updated');
+      },
+      scheduleAfterSale: (oppId, choices) => {
+        setState((s) => scheduleAfterSale(s, oppId, choices, actor, now()));
+        notify('After-sale follow-ups added');
       },
       presenterArrive: () => {
         setState((s) => ({ ...scenario.scenarioArrive(s), activeSessionRef: newSessionRef() }));

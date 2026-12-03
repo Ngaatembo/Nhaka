@@ -89,7 +89,7 @@ export function computeJourney(state: SystemState): JourneyStep[] {
     },
     {
       n: 5, who: 'Management', title: 'Review commercial outcomes',
-      hint: 'When Tendai accepts, the sale appears in confirmed sales and is traced back to the LinkedIn campaign and the plate compactor.',
+      hint: 'When Tendai accepts, the sale appears in confirmed sales, traced back to the LinkedIn campaign and the plate compactor, and sales confirms a suggested training, spares and service plan on his record.',
       show: 'Management Overview → confirmed outcomes and “From buyer interest to confirmed sales”.',
       done: closed,
       go: { kind: 'internal', section: 'overview' },

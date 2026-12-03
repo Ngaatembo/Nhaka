@@ -13,10 +13,14 @@ import {
   CalendarX,
   CircleDashed,
   TrendingDown,
+  Clock3,
+  Wrench,
 } from 'lucide-react';
 import { useStore } from '../../state/store';
 import { BuyersTab, InternalSection, MarketingTab, Opportunity } from '../../domain/types';
-import { usd, stripDemo } from '../../lib/format';
+import { usd, stripDemo, shortDate } from '../../lib/format';
+import { isAfterSale, pendingAfterSaleSteps, responsePromise } from '../../domain/afterSales';
+import { dateTime } from '../../lib/format';
 import { Button, DemoTag, Drawer, StageBadge, cx } from '../ui/primitives';
 
 type Go = { section: InternalSection; buyersTab?: BuyersTab; marketingTab?: MarketingTab };
@@ -89,7 +93,22 @@ export const OverviewView: React.FC = () => {
     { value: `${conv.quotationToWin.numerator} of ${conv.quotationToWin.denominator}`, label: 'decided quotes won' },
   ];
 
-  const attention: Array<{ key: string; count: number; label: string; detail: string; icon: React.ReactNode; tone: 'risk' | 'warn'; go: Go }> = [
+  const promise = responsePromise(state);
+  const afterSale = state.followUps.filter((f) => isAfterSale(f.title) && !f.completed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const plansToReview = state.opportunities.filter((o) => o.stage === 'Won' && pendingAfterSaleSteps(state, o.id).length > 0);
+  const recent = [...state.activities].sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, 6);
+  const promiseOpps = state.opportunities.filter((o) => promise.waitingPastPromise.includes(o.id));
+  const attention: Array<{ key: string; count: number; label: string; detail: string; icon: React.ReactNode; tone: 'risk' | 'warn'; go: Go; opps?: Opportunity[] }> = [
+    {
+      key: 'promise',
+      count: promise.waitingPastPromise.length,
+      label: 'Past the 24-hour reply promise',
+      detail: `Online enquiries not yet contacted after 24 hours (the promise on nhaka.co.zw). Of ${promise.measured} logged first replies, ${promise.within24h} were within 24 hours${promise.contactNotRecorded ? `; ${promise.contactNotRecorded} progressed with no first contact logged` : ''}.`,
+      icon: <Clock3 className="h-4 w-4" />,
+      tone: 'risk',
+      go: { section: 'desk' },
+      opps: promiseOpps,
+    },
     { key: 'unassigned', count: m.unassigned, label: 'Enquiries without an owner', detail: 'Nobody is responsible yet', icon: <UserX className="h-4 w-4" />, tone: 'risk', go: { section: 'desk' } },
     { key: 'overdue', count: m.overdue, label: 'Overdue follow-ups', detail: 'Promised contact date has passed', icon: <CalendarX className="h-4 w-4" />, tone: 'risk', go: { section: 'desk' } },
     { key: 'awaiting', count: f.outstandingQuotations, label: 'Quotations awaiting a decision', detail: `${usd(f.activeQuotationValueUsd)} quoted, not yet accepted or declined`, icon: <FileText className="h-4 w-4" />, tone: 'warn', go: { section: 'buyers', buyersTab: 'quotations' } },
@@ -220,7 +239,7 @@ export const OverviewView: React.FC = () => {
           <ul className="mt-4 divide-y divide-line">
             {attention.map((a) => (
               <li key={a.key}>
-                <button type="button" onClick={() => go(a.go)} className="group flex w-full items-center gap-3 py-3 text-left">
+                <button type="button" onClick={() => (a.opps ? setInspect({ title: a.label, subtitle: a.detail, opps: a.opps, go: a.go, goLabel: 'Open Sales Priorities' }) : go(a.go))} className="group flex w-full items-center gap-3 py-3 text-left">
                   <span
                     className={cx(
                       'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
@@ -332,6 +351,79 @@ export const OverviewView: React.FC = () => {
         </section>
       </div>
 
+      {/* After the sale + is it worth it */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+        <section aria-labelledby="after-h" className="panel p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pos-soft text-pos"><Wrench className="h-4 w-4" /></span>
+            <div>
+              <h2 id="after-h" className="text-[18px]">After the sale</h2>
+              <p className="mt-1 max-w-[56ch] text-[13.5px] text-fg-2">
+                Each machine sold can become a spares, service and training customer. Won sales get a suggested follow-up plan that sales reviews and confirms on the buyer record.
+              </p>
+            </div>
+          </div>
+          {plansToReview.length > 0 && (
+            <ul className="mt-4 space-y-1.5">
+              {plansToReview.slice(0, 3).map((o) => (
+                <li key={o.id}>
+                  <button type="button" onClick={() => openOpportunity(o.id)} className="flex w-full items-center gap-3 rounded-control border border-dashed border-line-strong px-3 py-2.5 text-left hover:bg-paper">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-medium">Review after-sale plan</span>
+                      <span className="block text-[12.5px] text-fg-3">{stripDemo(o.companyName)} · {stripDemo(o.equipmentName)}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-fg-3" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {afterSale.length === 0 && plansToReview.length === 0 ? (
+            <p className="mt-4 rounded-control bg-paper px-3 py-3 text-[13.5px] text-fg-2">No after-sale follow-ups yet. When a sale is won, its suggested plan appears here for review.</p>
+          ) : afterSale.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line">
+              {afterSale.slice(0, 4).map((f) => {
+                const o = state.opportunities.find((x) => x.id === f.opportunityId);
+                return (
+                  <li key={f.id}>
+                    <button type="button" onClick={() => o && openOpportunity(o.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-medium">{f.title.replace('After-sale: ', '').replace(/^./, (c) => c.toUpperCase())}</span>
+                        <span className="block text-[12.5px] text-fg-3">{o ? stripDemo(o.companyName) : ''}</span>
+                      </span>
+                      <span className="num shrink-0 text-[13px] text-fg-2">{shortDate(f.dueDate)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </section>
+
+        <Payback />
+      </div>
+
+      {/* Recent activity */}
+      <section aria-labelledby="recent-h" className="panel p-5">
+        <h2 id="recent-h" className="text-[18px]">Recent activity</h2>
+        <ul className="mt-3 divide-y divide-line">
+          {recent.map((a) => {
+            const o = state.opportunities.find((x) => x.id === a.opportunityId);
+            return (
+              <li key={a.id}>
+                <button type="button" onClick={() => o && openOpportunity(o.id)} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 text-left">
+                  <span className="min-w-0 flex-1 text-[14px]">
+                    <span className="font-medium">{o ? stripDemo(o.companyName) : 'Record'}</span>
+                    <span className="text-fg-2"> · {stripDemo(a.summary)}</span>
+                  </span>
+                  <span className="num shrink-0 text-[12.5px] text-fg-3">{stripDemo(a.actor)} · {dateTime(a.timestamp)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       {/* E. Why this is different */}
       <section aria-labelledby="diff-h" className="rounded-panel bg-ink-900 p-6 text-white sm:p-8">
         <h2 id="diff-h" className="text-[20px] text-white sm:text-[24px]">Lead generation stops at the enquiry. This continues to the outcome.</h2>
@@ -418,5 +510,62 @@ export const OverviewView: React.FC = () => {
         </ul>
       </Drawer>
     </>
+  );
+};
+
+/** Illustrative break-even check using management's own assumptions. Nothing is stored. */
+const Payback: React.FC = () => {
+  const [value, setValue] = useState('3700');
+  const [margin, setMargin] = useState('20');
+  const [cost, setCost] = useState('300');
+  const v = Number(value);
+  const mg = Number(margin);
+  const c = Number(cost);
+  const error =
+    !(v > 0) ? 'Enter a typical order value above zero.' : !(mg > 0 && mg <= 100) ? 'Gross margin must be between 1 and 100%.' : !(c >= 0) ? 'Setup cost cannot be negative.' : '';
+  const profitPerOrder = error ? 0 : v * (mg / 100);
+  const ordersToCover = error ? null : profitPerOrder > 0 ? Math.max(1, Math.ceil(c / profitPerOrder)) : null;
+  const field = (id: string, label: string, val: string, set: (n: string) => void, opts: { prefix?: string; suffix?: string; max?: number }) => (
+    <label htmlFor={id} className="block">
+      <span className="text-[13px] text-fg-2">{label}</span>
+      <span className="mt-1 flex items-center rounded-control border border-line-strong bg-white px-3 focus-within:border-accent">
+        {opts.prefix && <span className="text-fg-3">{opts.prefix}</span>}
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={opts.max}
+          value={val}
+          onChange={(e) => set(e.target.value)}
+          className="num w-full bg-transparent px-1 py-2 text-[15px] font-medium outline-none"
+        />
+        {opts.suffix && <span className="text-fg-3">{opts.suffix}</span>}
+      </span>
+    </label>
+  );
+  return (
+    <section aria-labelledby="payback-h" className="panel p-5">
+      <h2 id="payback-h" className="text-[18px]">Break-even check with your own figures</h2>
+      <p className="mt-1 max-w-[56ch] text-[13.5px] text-fg-2">Your assumptions, not Nhaka data. The starting values are illustrative and nothing you type is saved.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {field('pb-value', 'Typical order value', value, setValue, { prefix: 'US$' })}
+        {field('pb-margin', 'Gross margin', margin, setMargin, { suffix: '%', max: 100 })}
+        {field('pb-cost', 'Setup cost', cost, setCost, { prefix: 'US$' })}
+      </div>
+      <div className="mt-4 rounded-control bg-paper px-4 py-3" aria-live="polite">
+        {error ? (
+          <p className="text-[14px] font-medium text-risk">{error}</p>
+        ) : (
+          <p className="text-[15px] leading-relaxed text-fg">
+            At these figures, one order earns about <b className="num">{usd(Math.round(profitPerOrder))}</b> gross profit, so{' '}
+            <b className="num">{ordersToCover}</b> additional order{ordersToCover === 1 ? '' : 's'} would cover the setup cost.
+          </p>
+        )}
+        <p className="mt-1.5 text-[12.5px] leading-relaxed text-fg-3">
+          Excludes advertising, hosting, ongoing support and staff time. It does not predict how many additional orders the system will produce.
+        </p>
+      </div>
+    </section>
   );
 };

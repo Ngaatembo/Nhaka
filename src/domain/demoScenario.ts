@@ -90,7 +90,7 @@ export function scenarioQuote(state: SystemState, oppId: string, nowIso: string)
         quantity: 2,
         validUntil: wf.addDays(today, 14),
         status: 'Issued',
-        notes: 'Fictional price. Includes paving pads.',
+        notes: quoteNotes(opp.supplyPreference, 'Fictional price. Includes paving pads.'),
         reviewStatus: 'Reviewed',
       },
       who,
@@ -129,4 +129,10 @@ export function scenarioWin(state: SystemState, oppId: string, nowIso: string): 
   if (q) s = wf.updateQuotationStatus(s, q.id, 'Accepted', who, nowIso, 'Accepted by WhatsApp; purchase order to follow.');
   const value = q?.totalValueUsd ?? DEMO_UNIT_PRICE_USD * 2;
   return wf.recordOpportunityOutcome(s, oppId, 'Won', 'Technical fit confirmed and a quick answer on paving pads.', value, who, nowIso, 'Technical fit confirmed');
+}
+
+/** Nhaka's published special-order terms apply only to special orders, never to stock supply. */
+export const SPECIAL_ORDER_TERMS = 'Special order: 60% deposit, balance on arrival, collection or delivery. Lead time depends on country of origin (Nhaka published terms).';
+export function quoteNotes(supplyPreference: string | undefined, base: string): string {
+  return supplyPreference === 'Special Order' ? `${base} ${SPECIAL_ORDER_TERMS}` : `${base} Supplied from stock.`;
 }
