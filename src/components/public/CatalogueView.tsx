@@ -93,7 +93,7 @@ export const CatalogueView: React.FC<{ mode: 'discovery' | 'construction' }> = (
               alt=""
               className="h-full w-full object-cover opacity-55"
             />
-            <div className="absolute inset-0 bg-[linear-gradient(90deg,#0a111d_0%,rgba(10,17,29,.92)_38%,rgba(10,17,29,.35)_75%,rgba(10,17,29,.15)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,#0f2416_0%,rgba(15,36,22,.92)_38%,rgba(15,36,22,.35)_75%,rgba(15,36,22,.15)_100%)]" />
           </div>
           <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 lg:pb-24 lg:pt-24">
             <div className="max-w-2xl">

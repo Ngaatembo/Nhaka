@@ -528,7 +528,7 @@ const Targets: React.FC = () => {
                 </ul>
                 {opps.length > 0 && (
                   <div>
-                    <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-fg-3">Enquiries and outcomes</div>
+                    <div className="mb-1.5 text-[11.5px] font-semibold text-fg-3">Enquiries and outcomes</div>
                     <ul className="space-y-1.5">
                       {opps.map((x) => (
                         <li key={x.id}>

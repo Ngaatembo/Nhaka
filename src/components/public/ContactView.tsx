@@ -18,7 +18,7 @@ export const ContactView: React.FC = () => {
       <section className="grain relative overflow-hidden bg-ink-950 text-white">
         <div className="absolute inset-0">
           <SafeImage src="/images/tech_assistance_workshop_1796237894427.jpg" alt="" className="h-full w-full object-cover opacity-40" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,#0a111d,rgba(10,17,29,.75))]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,#0f2416,rgba(15,36,22,.75))]" />
         </div>
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
           <div className="eyebrow text-[#f0a46b]">Technical help</div>

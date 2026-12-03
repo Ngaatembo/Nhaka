@@ -74,7 +74,7 @@ const Body: React.FC = () => {
             const badge = n.id === 'desk' ? critical : n.id === 'buyers' ? desk.length : undefined;
             return (
               <React.Fragment key={n.id}>
-              {groupStart && <div className="px-3 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-wider text-ink-400">Sales management</div>}
+              {groupStart && <div className="px-3 pb-1 pt-3 text-[10.5px] font-semibold text-ink-400">Sales management</div>}
               <button
                 type="button"
                 onClick={() => goInternal(n.id)}

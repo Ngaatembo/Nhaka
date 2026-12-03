@@ -7,52 +7,59 @@
    Status colours are reserved for meaning (never decoration).
 ------------------------------------------------------------------- */
 @theme {
-  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  /* No monospace in the interface: references use tabular figures instead */
+  --font-mono: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink-950: #0a111d;
-  --color-ink-900: #0e1828;
-  --color-ink-800: #152237;
-  --color-ink-700: #1f3049;
-  --color-ink-600: #2d425f;
-  --color-ink-400: #7f8ea3;
-  --color-ink-300: #a9b4c4;
-  --color-ink-200: #cfd6e0;
+  /* Ink: Nhaka site green (the dark green of "Construction Supplies") */
+  --color-ink-950: #0f2416;
+  --color-ink-900: #16301e;
+  --color-ink-800: #1d3d27;
+  --color-ink-700: #275034;
+  --color-ink-600: #356447;
+  --color-ink-400: #86a08f;
+  --color-ink-300: #adc1b3;
+  --color-ink-200: #d3dfd6;
 
-  --color-paper: #f5f3ee;
-  --color-paper-2: #ece8df;
+  /* Concrete: cool, slightly green-grey neutrals */
+  --color-paper: #f2f3ef;
+  --color-paper-2: #e7e9e3;
   --color-surface: #ffffff;
-  --color-line: #e3ded3;
-  --color-line-strong: #cbc4b5;
+  --color-line: #dfe2db;
+  --color-line-strong: #c9cec5;
 
-  --color-fg: #121a26;
-  --color-fg-2: #4a5464;
-  --color-fg-3: #69717f;
+  --color-fg: #17211b;
+  --color-fg-2: #46524a;
+  --color-fg-3: #6b766e;
 
-  --color-accent: #d4621b;
-  --color-accent-strong: #b04f13;
-  --color-accent-soft: #fbeadc;
+  /* Nhaka orange (logo bricks) for action; brick green for confirmed outcomes */
+  --color-accent: #e2701c;
+  --color-accent-strong: #b9560f;
+  --color-accent-soft: #fcebdc;
+  --color-brick: #3a9a48;
 
-  --color-pos: #1d7348;
-  --color-pos-soft: #e3f2e9;
-  --color-warn: #a8670a;
-  --color-warn-soft: #fbf0d9;
-  --color-risk: #b4322a;
-  --color-risk-soft: #fbe5e2;
-  --color-info: #2c5a8c;
-  --color-info-soft: #e4edf7;
+  --color-pos: #2f8a3e;
+  --color-pos-soft: #e2f2e4;
+  --color-warn: #a2620c;
+  --color-warn-soft: #f9efd9;
+  --color-risk: #b23a2e;
+  --color-risk-soft: #f8e4e1;
+  --color-info: #2e5f7d;
+  --color-info-soft: #e3edf2;
 
-  --radius-panel: 16px;
-  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-control: 8px;
 
-  --shadow-panel: 0 1px 0 rgba(18, 26, 38, 0.04), 0 12px 32px -18px rgba(18, 26, 38, 0.18);
-  --shadow-float: 0 24px 60px -20px rgba(10, 17, 29, 0.45);
+  --shadow-panel: 0 1px 2px rgba(23, 33, 27, 0.05);
+  --shadow-float: 0 18px 48px -16px rgba(15, 36, 22, 0.35);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-size: 15px;
+    font-feature-settings: "ss01", "cv11";
     color: var(--color-fg);
     background: var(--color-paper);
     -webkit-font-smoothing: antialiased;
@@ -63,10 +70,10 @@
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    font-stretch: 100%;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    line-height: 1.12;
+    text-wrap: balance;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -78,15 +85,16 @@
 }
 
 @layer components {
-  .num { font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .font-mono { font-variant-numeric: tabular-nums; letter-spacing: 0; }
   .display-condensed { font-family: var(--font-display); font-stretch: 100%; letter-spacing: -0.02em; }
 
   .eyebrow {
     font-family: var(--font-sans);
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .panel {
@@ -120,10 +128,10 @@
     background: var(--color-paper);
     text-align: left;
     font-family: var(--font-sans);
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--color-fg-3);
     padding: 10px 12px;
     border-bottom: 1px solid var(--color-line);
@@ -135,7 +143,7 @@
     vertical-align: top;
   }
   .dtable tbody tr { transition: background-color 120ms ease; }
-  .dtable tbody tr.row-link:hover { background: #faf8f4; cursor: pointer; }
+  .dtable tbody tr.row-link:hover { background: #f7f8f5; cursor: pointer; }
   .dtable tbody tr.row-active { background: var(--color-accent-soft); }
   .dtable tbody tr:last-child td { border-bottom: 0; }
 
@@ -149,12 +157,12 @@
     color: var(--color-fg);
     transition: border-color 120ms ease, box-shadow 120ms ease;
   }
-  .field-input:focus { outline: none; border-color: var(--color-ink-700); box-shadow: 0 0 0 3px rgba(31, 48, 73, 0.12); }
+  .field-input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(226, 112, 28, 0.15); }
   .field-input[aria-invalid="true"] { border-color: var(--color-risk); }
   textarea.field-input { resize: vertical; min-height: 76px; line-height: 1.45; }
 }
 
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .anim-rise { animation: rise 260ms cubic-bezier(.2,.7,.2,1) both; }
 .anim-slide { animation: slide-in 220ms cubic-bezier(.2,.7,.2,1) both; }
