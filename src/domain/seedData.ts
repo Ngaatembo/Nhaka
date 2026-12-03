@@ -43,6 +43,24 @@ export const DEMO_JOURNEY = {
   contact: 'Tendai Mupfure (Demo)',
 } as const;
 
+/** The fictional buyer's structured enquiry, used by the presenter prefill. */
+export const DEMO_ENQUIRY = {
+  companyName: DEMO_JOURNEY.company,
+  contactName: DEMO_JOURNEY.contact,
+  role: 'Plant & Procurement Manager',
+  email: 't.mupfure@demo-contractor.invalid',
+  phone: '+263 77 000 0101 (Demo)',
+  city: 'Msasa, Harare',
+  application: 'Industrial access road — crusher-run sub-base in 200 mm lifts, plus kerb-side block paving',
+  quantity: 2,
+  supplyPreference: 'Purchase' as const,
+  requirements: 'Two forward plate compactors. Need paving pads and a list of routine wear parts. Site starts mid-December.',
+  equipmentId: DEMO_JOURNEY.equipmentId,
+  purchaseTimeline: 'Within 1 month' as const,
+  budgetExpectation: '',
+  privacyAcknowledged: true,
+};
+
 const SEED_CAMPAIGNS: Campaign[] = [
   {
     id: 'CMP-DEMO-01',
@@ -478,7 +496,7 @@ const SEED_OPPORTUNITIES: Opportunity[] = [
     technicalChecklist: allChecks(),
     estimatedValueUsd: 2950,
     nextAction: {
-      description: 'Check purchase timing before quotation expires on 5 Dec',
+      description: 'Check purchase timing before the quotation expires',
       dueDate: '2026-12-03',
       ownerId: 'STF-01',
     },
@@ -729,7 +747,7 @@ const SEED_COMMUNICATIONS: CommunicationRecord[] = [
     summary: 'Introductory call following LinkedIn message about the Msasa access road contract.',
     customerResponse: 'Interested in 95 kg plate compactors; will review specifications online before enquiring.',
     outcome: 'Positive — moving forward',
-    nextAction: 'Wait for online enquiry; call again 4 Dec if none received',
+    nextAction: 'Wait for online enquiry; call again in two days if none received',
     followUpDate: '2026-12-04',
     recordedManually: true,
     isDemo: true,
@@ -743,7 +761,7 @@ const SEED_COMMUNICATIONS: CommunicationRecord[] = [
     opportunityId: 'OPP-1002',
     contactName: 'Farai Dube (Demo)',
     summary: 'Sent quotation QT-DEMO-2026-044 for three trench rammers.',
-    customerResponse: 'Committee will review on Thursday.',
+    customerResponse: 'Committee will review at its next weekly meeting.',
     outcome: 'Awaiting buyer decision',
     nextAction: 'Call for committee decision',
     followUpDate: '2026-12-01',
@@ -889,7 +907,7 @@ export function createInitialSeedState(): SystemState {
     ],
     opportunities,
     quotations: [
-      { id: 'QUO-1001', quoteRef: 'QT-DEMO-2026-041', version: 1, opportunityId: 'OPP-1001', equipmentId: 'EQ-PLATE-95', equipmentName: eqName('EQ-PLATE-95'), quantity: 2, unitPriceUsd: 1850, totalValueUsd: 3700, currency: 'USD', issuedDate: '2026-11-22', validUntil: '2026-12-22', status: 'Accepted', reviewStatus: 'Reviewed', ownerId: 'STF-01', customerResponse: 'Accepted by email 27 Nov.', lastFollowUpAt: '2026-11-25T10:00:00.000Z', notes: 'Fictional price for demonstration.', isDemo: true },
+      { id: 'QUO-1001', quoteRef: 'QT-DEMO-2026-041', version: 1, opportunityId: 'OPP-1001', equipmentId: 'EQ-PLATE-95', equipmentName: eqName('EQ-PLATE-95'), quantity: 2, unitPriceUsd: 1850, totalValueUsd: 3700, currency: 'USD', issuedDate: '2026-11-22', validUntil: '2026-12-22', status: 'Accepted', reviewStatus: 'Reviewed', ownerId: 'STF-01', customerResponse: 'Accepted by email.', lastFollowUpAt: '2026-11-25T10:00:00.000Z', notes: 'Fictional price for demonstration.', isDemo: true },
       { id: 'QUO-1002', quoteRef: 'QT-DEMO-2026-044', version: 1, opportunityId: 'OPP-1002', equipmentId: 'EQ-RAM-72', equipmentName: eqName('EQ-RAM-72'), quantity: 3, unitPriceUsd: 1620, totalValueUsd: 4860, currency: 'USD', issuedDate: '2026-11-28', validUntil: '2026-12-18', status: 'Issued', reviewStatus: 'Reviewed', ownerId: 'STF-02', notes: 'Fictional fleet package price.', isDemo: true },
       { id: 'QUO-1003', quoteRef: 'QT-DEMO-2026-039', version: 1, opportunityId: 'OPP-1004', equipmentId: 'EQ-ROLL-650', equipmentName: eqName('EQ-ROLL-650'), quantity: 1, unitPriceUsd: 6400, totalValueUsd: 6400, currency: 'USD', issuedDate: '2026-11-19', validUntil: '2026-12-10', status: 'Declined', reviewStatus: 'Reviewed', ownerId: 'STF-03', customerResponse: 'Funding deferred.', notes: 'Fictional special-order price.', isDemo: true },
       { id: 'QUO-1004', quoteRef: 'QT-DEMO-2026-042', version: 1, opportunityId: 'OPP-1006', equipmentId: 'EQ-PLATE-95', equipmentName: eqName('EQ-PLATE-95'), quantity: 4, unitPriceUsd: 1900, totalValueUsd: 7600, currency: 'USD', issuedDate: '2026-11-24', validUntil: '2026-12-15', status: 'Revision Requested', reviewStatus: 'Reviewed', ownerId: 'STF-01', customerResponse: 'Include paving pads; asks about 30-day payment terms.', lastFollowUpAt: '2026-11-27T09:00:00.000Z', notes: 'Fictional price.', isDemo: true },
@@ -898,13 +916,55 @@ export function createInitialSeedState(): SystemState {
     ],
     followUps: [
       { id: 'FUP-1001', opportunityId: 'OPP-1001', title: 'Confirm Bulawayo dispatch & handover checklist', type: 'Call', dueDate: '2026-11-26', assigneeId: 'STF-01', completed: true, completedAt: '2026-11-26T14:00:00.000Z', notes: 'Handover complete.', isDemo: true },
-      { id: 'FUP-1002', opportunityId: 'OPP-1002', title: 'Call Farai Dube for committee decision on QT-DEMO-2026-044', type: 'Quote Review', dueDate: '2026-12-01', assigneeId: 'STF-02', completed: false, notes: 'Committee met Thursday.', isDemo: true },
+      { id: 'FUP-1002', opportunityId: 'OPP-1002', title: 'Call Farai Dube for committee decision on QT-DEMO-2026-044', type: 'Quote Review', dueDate: '2026-12-01', assigneeId: 'STF-02', completed: false, notes: 'Committee has met; decision pending.', isDemo: true },
       { id: 'FUP-1003', opportunityId: 'OPP-1003', title: 'Send diesel vs petrol operating note to Mutare engineer', type: 'Technical Sheet', dueDate: '2026-12-04', assigneeId: 'STF-01', completed: false, notes: '', isDemo: true },
       { id: 'FUP-1004', opportunityId: 'OPP-1006', title: 'Prepare revised quotation with paving pads and 30-day payment terms request', type: 'Quote Review', dueDate: '2026-12-02', assigneeId: 'STF-01', completed: false, notes: 'Payment terms need management decision.', isDemo: true },
-      { id: 'FUP-1005', opportunityId: 'OPP-1008', title: 'Check purchase timing before quotation expires on 5 Dec', type: 'Call', dueDate: '2026-12-03', assigneeId: 'STF-01', completed: false, notes: '', isDemo: true },
+      { id: 'FUP-1005', opportunityId: 'OPP-1008', title: 'Check purchase timing before the quotation expires', type: 'Call', dueDate: '2026-12-03', assigneeId: 'STF-01', completed: false, notes: '', isDemo: true },
     ],
     communications: SEED_COMMUNICATIONS.map((c) => ({ ...c })),
     activities,
     buyerEvents: buildSeedBuyerEvents(SEED_EQUIPMENT, opportunities),
   };
+}
+
+/* ------------------------------------------------------------------
+   Presentation clock
+   The sample data is written around DEMO_REFERENCE_NOW. For live
+   presentations every date is moved forward by whole days so that
+   "today" in the system is the real date, while all relative ages
+   (overdue by 1 day, quote expires in 3 days…) stay exactly the same.
+------------------------------------------------------------------- */
+const ISO_DATE = /^(\d{4}-\d{2}-\d{2})(T[\d:.]+Z)?$/;
+
+function shiftIso(value: string, days: number): string {
+  const m = ISO_DATE.exec(value);
+  if (!m) return value;
+  const d = new Date(m[2] ? value : `${m[1]}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return m[2] ? d.toISOString() : d.toISOString().slice(0, 10);
+}
+
+function shiftDeep<T>(v: T, days: number): T {
+  if (typeof v === 'string') return shiftIso(v, days) as unknown as T;
+  if (Array.isArray(v)) return v.map((x) => shiftDeep(x, days)) as unknown as T;
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = shiftDeep(x, days);
+    return out as T;
+  }
+  return v;
+}
+
+/** Days between the sample-data reference date and `today` (local calendar date). */
+export function daysFromReference(today: Date = new Date()): number {
+  const ref = Date.parse(DEMO_REFERENCE_NOW.slice(0, 10) + 'T00:00:00.000Z');
+  const local = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((local - ref) / 86_400_000);
+}
+
+/** Seed state with every date moved so the system's "today" is the real date. */
+export function createPresentationState(today: Date = new Date()): SystemState {
+  const days = daysFromReference(today);
+  const state = createInitialSeedState();
+  return days === 0 ? state : shiftDeep(state, days);
 }

@@ -93,12 +93,12 @@ export const CatalogueView: React.FC<{ mode: 'discovery' | 'construction' }> = (
               alt=""
               className="h-full w-full object-cover opacity-55"
             />
-            <div className="absolute inset-0 bg-[linear-gradient(90deg,#0a111d_0%,rgba(10,17,29,.92)_38%,rgba(10,17,29,.35)_75%,rgba(10,17,29,.15)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,#0f2416_0%,rgba(15,36,22,.92)_38%,rgba(15,36,22,.35)_75%,rgba(15,36,22,.15)_100%)]" />
           </div>
           <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 lg:pb-24 lg:pt-24">
             <div className="max-w-2xl">
               <div className="eyebrow text-[#f0a46b]">Construction equipment · Zimbabwe</div>
-              <h1 className="mt-4 text-[40px] font-extrabold leading-[0.98] sm:text-[58px] lg:text-[68px]" style={{ fontStretch: '78%' }}>
+              <h1 className="mt-4 text-[40px] font-extrabold leading-[0.98] sm:text-[58px] lg:text-[68px]">
                 The right machine for the job, specified before you buy.
               </h1>
               <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-ink-200 sm:text-[17px]">
@@ -115,15 +115,15 @@ export const CatalogueView: React.FC<{ mode: 'discovery' | 'construction' }> = (
             </div>
             <div className="mt-14 grid max-w-3xl grid-cols-3 gap-6 border-t border-white/15 pt-6 text-[13px] text-ink-300">
               <div>
-                <div className="font-display text-[22px] font-bold text-white" style={{ fontStretch: '80%' }}>Purchase · Hire · Order</div>
+                <div className="font-display text-[22px] font-bold text-white">Purchase · Hire · Order</div>
                 Supply options per model
               </div>
               <div>
-                <div className="font-display text-[22px] font-bold text-white" style={{ fontStretch: '80%' }}>Technical review</div>
+                <div className="font-display text-[22px] font-bold text-white">Technical review</div>
                 Site and duty-cycle check before quotation
               </div>
               <div>
-                <div className="font-display text-[22px] font-bold text-white" style={{ fontStretch: '80%' }}>Spares support</div>
+                <div className="font-display text-[22px] font-bold text-white">Spares support</div>
                 Wear parts discussed up front
               </div>
             </div>
@@ -173,7 +173,7 @@ export const CatalogueView: React.FC<{ mode: 'discovery' | 'construction' }> = (
                 >
                   <span className={cx('num font-mono text-[11px]', i === 0 ? 'text-ink-300' : 'text-fg-3')}>0{i + 1}</span>
                   <span>
-                    <span className="block font-display text-[18px] font-bold leading-tight" style={{ fontStretch: '85%' }}>
+                    <span className="block font-display text-[18px] font-bold leading-tight">
                       {j.label}
                     </span>
                     <span className={cx('mt-1 block text-[12.5px]', i === 0 ? 'text-ink-300' : 'text-fg-3')}>{j.detail}</span>
@@ -187,7 +187,7 @@ export const CatalogueView: React.FC<{ mode: 'discovery' | 'construction' }> = (
               >
                 <span className="font-mono text-[11px] text-fg-3">?</span>
                 <span>
-                  <span className="block font-display text-[18px] font-bold leading-tight text-fg" style={{ fontStretch: '85%' }}>
+                  <span className="block font-display text-[18px] font-bold leading-tight text-fg">
                     Not sure?
                   </span>
                   <span className="mt-1 block text-[12.5px] text-fg-3">Ask technical help</span>

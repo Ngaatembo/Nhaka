@@ -1,190 +1,214 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronDown, Circle, Compass, Link2, RotateCcw } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Compass, Globe, LayoutDashboard, Link2, RotateCcw, Wand2 } from 'lucide-react';
 import { useStore } from '../../state/store';
-import { Button, Drawer, Notice, cx } from '../ui/primitives';
+import { Button, Drawer, cx } from '../ui/primitives';
 import { attributionForCampaign, DIRECT_ATTRIBUTION } from '../../domain/workflows';
 import { DEMO_JOURNEY } from '../../domain/seedData';
 import { computeJourney, journeyOpportunity, JourneyStep } from './journey';
 import { stripDemo } from '../../lib/format';
 
 const WHO_TONE: Record<JourneyStep['who'], string> = {
-  Marketing: 'text-info',
-  Buyer: 'text-accent-strong',
-  Sales: 'text-fg',
-  Management: 'text-pos',
+  Marketing: 'bg-info-soft text-info',
+  Buyer: 'bg-accent-soft text-accent-strong',
+  Sales: 'bg-paper-2 text-fg',
+  Management: 'bg-pos-soft text-pos',
 };
 
+/**
+ * Presenter controls. A small floating dock switches between the buyer website and the
+ * sales workspace, and opens the five-part guide. It never sits on top of the content.
+ */
 export const DemoBar: React.FC = () => {
-  const store = useStore();
-  const { state, nav, goInternal, goPublic, openOpportunity, actions } = store;
-  const [journeyOpen, setJourneyOpen] = useState(false);
-  const [arrivalOpen, setArrivalOpen] = useState(false);
+  const { state, nav, goInternal, goPublic, openOpportunity, actions, requestPrefill } = useStore();
+  const [open, setOpen] = useState(false);
   const steps = computeJourney(state);
   const doneCount = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
   const attr = state.activeAttribution;
 
-  const arriveFromCampaign = (campaignId: string, prospectId?: string) => {
-    const cmp = state.campaigns.find((c) => c.id === campaignId);
-    if (!cmp) return;
-    actions.arriveVia(attributionForCampaign(cmp, prospectId ? { prospectId } : {}));
-    setArrivalOpen(false);
-    goPublic({ page: 'discovery' });
-  };
-
-  const runStep = (s: JourneyStep) => {
+  const show = (s: JourneyStep) => {
     const go = s.go;
-    if (go.kind === 'arrive') {
-      arriveFromCampaign(DEMO_JOURNEY.campaignId, DEMO_JOURNEY.prospectId);
-    } else if (go.kind === 'public') {
+    if (go.kind === 'public') {
       goPublic(go.page === 'product' ? { page: 'product', equipmentId: DEMO_JOURNEY.equipmentId } : go.page === 'enquiry' ? { page: 'enquiry', equipmentId: DEMO_JOURNEY.equipmentId } : { page: 'discovery' });
     } else if (go.kind === 'record') {
       const opp = journeyOpportunity(state);
       if (opp) openOpportunity(opp.id);
       else goInternal('desk');
+    } else if (go.kind === 'arrive') {
+      goPublic({ page: 'discovery' });
     } else if (go.section === 'marketing') {
       goInternal('marketing', { marketingTab: go.tab });
     } else {
       goInternal(go.section);
     }
-    setJourneyOpen(false);
+    setOpen(false);
   };
 
-  const next = steps.find((s) => !s.done);
+  const runAction = (s: JourneyStep) => {
+    const a = s.action;
+    if (!a) return;
+    const opp = journeyOpportunity(state);
+    if (a.kind === 'arrive') {
+      actions.presenterArrive();
+      goPublic({ page: 'product', equipmentId: DEMO_JOURNEY.equipmentId });
+    } else if (a.kind === 'prefill') {
+      if (!state.activeAttribution.campaignId) actions.presenterArrive();
+      goPublic({ page: 'enquiry', equipmentId: DEMO_JOURNEY.equipmentId });
+      window.setTimeout(requestPrefill, 50);
+    } else if (a.kind === 'createEnquiry') {
+      const created = actions.presenterCreateEnquiry();
+      openOpportunity(created.id);
+    } else if (a.kind === 'qualify' && opp) {
+      actions.presenterQualify(opp.id);
+      openOpportunity(opp.id);
+    } else if (a.kind === 'quote' && opp) {
+      actions.presenterQuote(opp.id);
+      openOpportunity(opp.id);
+    } else if (a.kind === 'recordWin' && opp) {
+      actions.presenterRecordWin(opp.id);
+      goInternal('overview');
+    }
+    setOpen(false);
+  };
+
+  const views: Array<{ id: 'public' | 'internal'; label: string; short: string; icon: React.ReactNode }> = [
+    { id: 'internal', label: 'Nhaka workspace', short: 'Workspace', icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
+    { id: 'public', label: 'Buyer website', short: 'Buyer site', icon: <Globe className="h-4 w-4" aria-hidden="true" /> },
+  ];
 
   return (
-    <div className="no-print sticky top-0 z-40 bg-ink-950 text-white">
-      <div className="mx-auto flex h-11 max-w-[1600px] items-center gap-3 px-3 sm:px-4 text-[12.5px]">
-        <span className="hidden sm:inline-flex items-center gap-1.5 rounded border border-dashed border-white/25 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white/70">
-          Prototype · fictional data
-        </span>
-
-        <div role="group" aria-label="Workspace" className="flex rounded-md bg-white/8 p-0.5">
-          {(['public', 'internal'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => (m === 'public' ? goPublic(nav.publicRoute) : goInternal(nav.section === 'opportunity_detail' && !nav.opportunityId ? 'desk' : nav.section))}
-              className={cx(
-                'rounded px-2.5 py-1 font-semibold transition-colors',
-                nav.mode === m ? 'bg-white text-ink-950' : 'text-white/75 hover:text-white'
-              )}
-            >
-              {m === 'public' ? 'Buyer site' : 'Nhaka workspace'}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative hidden md:block">
-          <button
-            type="button"
-            onClick={() => setArrivalOpen((v) => !v)}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-white/80 hover:bg-white/8 hover:text-white"
-            aria-expanded={arrivalOpen}
-          >
-            <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="text-white/55">Visitor arrived via</span>
-            <span className="font-semibold text-white">{attr.campaignCode ?? attr.source}</span>
-            <span className="text-white/55">/{attr.medium}</span>
-            <ChevronDown className="h-3.5 w-3.5" />
-          </button>
-          {arrivalOpen && (
-            <div className="anim-rise absolute left-0 top-9 w-[360px] rounded-panel bg-surface p-2 text-fg shadow-[var(--shadow-float)]">
-              <div className="px-2 pb-2 pt-1 text-[12px] text-fg-3">
-                Simulate how the next buyer session arrives. Real visits read UTM tags from the link; visitors without tags are recorded as <b>Direct</b>.
-              </div>
+    <div className="no-print">
+      <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-5">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/10 bg-ink-950/92 p-1.5 text-white shadow-[var(--shadow-float)] backdrop-blur-md">
+          <div role="group" aria-label="Switch view" className="flex items-center gap-1">
+            {views.map((v) => (
               <button
+                key={v.id}
                 type="button"
-                className="w-full rounded-md px-2 py-2 text-left hover:bg-paper"
-                onClick={() => {
-                  actions.arriveVia({ ...DIRECT_ATTRIBUTION });
-                  setArrivalOpen(false);
-                  goPublic({ page: 'discovery' });
-                }}
+                aria-pressed={nav.mode === v.id}
+                onClick={() => (v.id === 'public' ? goPublic(nav.publicRoute) : goInternal(nav.section === 'opportunity_detail' && !nav.opportunityId ? 'overview' : nav.section))}
+                className={cx(
+                  'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors duration-200',
+                  nav.mode === v.id ? 'bg-white text-ink-950' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                )}
               >
-                <div className="text-[13px] font-semibold">Direct visit</div>
-                <div className="text-[12px] text-fg-3">Typed URL or bookmark — no campaign credited</div>
+                {v.icon}
+                <span className="sm:hidden">{v.short}</span>
+                <span className="hidden sm:inline">{v.label}</span>
               </button>
-              {state.campaigns.map((c) => (
-                <button key={c.id} type="button" className="w-full rounded-md px-2 py-2 text-left hover:bg-paper" onClick={() => arriveFromCampaign(c.id)}>
-                  <div className="text-[13px] font-semibold">{stripDemo(c.name)}</div>
-                  <div className="font-mono text-[11px] text-fg-3">
-                    utm_source={c.utmSource} · utm_medium={c.utmMedium}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="ml-auto flex items-center gap-1.5">
+            ))}
+          </div>
+          <span className="mx-0.5 h-6 w-px bg-white/15" aria-hidden="true" />
           <button
             type="button"
-            onClick={() => setJourneyOpen(true)}
-            className="flex items-center gap-2 rounded-md bg-accent px-2.5 py-1 font-semibold text-white hover:bg-accent-strong"
+            onClick={() => setOpen(true)}
+            className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-accent-strong"
+            aria-label={`Presentation guide, ${doneCount} of ${steps.length} parts shown`}
           >
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Demo journey</span>
-            <span className="num rounded bg-black/20 px-1">{doneCount}/15</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm('Reset all demonstration data to the starting point?')) actions.resetDemo();
-            }}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-white/75 hover:bg-white/8 hover:text-white"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Reset</span>
+            <Compass className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Guide</span>
+            <span className="num">{doneCount}/{steps.length}</span>
           </button>
         </div>
       </div>
 
       <Drawer
-        open={journeyOpen}
-        onClose={() => setJourneyOpen(false)}
-        title="One buyer, end to end"
-        subtitle={`${stripDemo(DEMO_JOURNEY.contact)} at ${stripDemo(DEMO_JOURNEY.company)} needs plate compactors. Every step writes to the same shared records.`}
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Five-part management demo"
+        subtitle={`One fictional buyer throughout: ${stripDemo(DEMO_JOURNEY.contact)}, ${stripDemo(DEMO_JOURNEY.company)}, buying plate compactors.`}
         width={480}
         footer={
           <>
-            <Button variant="ghost" onClick={() => actions.resetDemo()} icon={<RotateCcw className="h-4 w-4" />}>
-              Reset demo
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (window.confirm('Reset all fictional sample data to the starting point?')) actions.resetDemo();
+              }}
+              icon={<RotateCcw className="h-4 w-4" />}
+            >
+              Reset sample data
             </Button>
             {next && (
-              <Button variant="primary" onClick={() => runStep(next)}>
-                Go to step {next.n}
+              <Button variant="primary" onClick={() => show(next)}>
+                Show part {next.n}
               </Button>
             )}
           </>
         }
       >
-        <Notice tone="neutral" className="mb-4">
-          All people, organisations, prices and activity are fictional. Steps tick themselves off from the real state of the records — not from clicks on this list.
-        </Notice>
-        <ol className="relative">
-          {steps.map((s, i) => (
-            <li key={s.n} className="relative flex gap-3 pb-1">
-              {i < steps.length - 1 && <span className={cx('absolute left-[11px] top-6 bottom-0 w-px', s.done ? 'bg-pos/40' : 'bg-line-strong')} />}
-              <span className="relative z-[1] mt-1.5 bg-paper">
-                {s.done ? <CheckCircle2 className="h-[23px] w-[23px] text-pos" /> : <Circle className={cx('h-[23px] w-[23px]', s === next ? 'text-accent' : 'text-line-strong')} />}
-              </span>
-              <button
-                type="button"
-                onClick={() => runStep(s)}
-                className={cx('mb-1 flex-1 rounded-control px-3 py-2 text-left transition-colors hover:bg-surface', s === next && 'bg-surface ring-1 ring-accent/40')}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className={cx('text-[14px] font-semibold', s.done ? 'text-fg-2' : 'text-fg')}>
-                    <span className="num mr-1.5 text-fg-3">{String(s.n).padStart(2, '0')}</span>
-                    {s.title}
-                  </span>
-                  <span className={cx('eyebrow !text-[9.5px]', WHO_TONE[s.who])}>{s.who}</span>
+        <ol className="space-y-3">
+          {steps.map((s) => (
+            <li
+              key={s.n}
+              className={cx('rounded-panel border bg-surface p-4 transition-shadow', s === next ? 'border-accent/50 shadow-[var(--shadow-panel)]' : 'border-line')}
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  className={cx(
+                    'num mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold',
+                    s.done ? 'bg-pos text-white' : s === next ? 'bg-accent text-white' : 'bg-paper-2 text-fg-2'
+                  )}
+                >
+                  {s.done ? <CheckCircle2 className="h-4 w-4" aria-label="Shown" /> : s.n}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15px] font-bold text-fg">{s.title}</span>
+                    <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', WHO_TONE[s.who])}>{s.who}</span>
+                  </div>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-fg-2">{s.hint}</p>
+                  {s.show && <p className="mt-1.5 text-[12.5px] text-fg-3">Point to: {s.show}</p>}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button size="sm" variant="dark" onClick={() => show(s)} icon={<ArrowRight className="h-3.5 w-3.5" />}>
+                      Show
+                    </Button>
+                    {s.action && (
+                      <Button size="sm" variant="secondary" onClick={() => runAction(s)} icon={<Wand2 className="h-3.5 w-3.5" />}>
+                        {s.action.label}
+                      </Button>
+                    )}
+                  </div>
                 </div>
-                <div className="mt-0.5 pl-7 text-[12.5px] text-fg-3">{s.hint}</div>
-              </button>
+              </div>
             </li>
           ))}
         </ol>
+
+        <details className="mt-5 rounded-panel border border-line bg-surface p-4">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-fg-2">
+            <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> Simulate how the next visitor arrives
+            <span className="ml-auto rounded-full bg-paper-2 px-2 py-0.5 text-[11.5px] text-fg">{attr.campaignCode ?? attr.source}</span>
+          </summary>
+          <p className="mt-2 text-[12.5px] text-fg-3">Real visits would read the tag on the link. Untagged visits count as Direct. No ad platform is connected.</p>
+          <div className="mt-2 grid gap-1">
+            <button
+              type="button"
+              className="rounded-control px-2 py-1.5 text-left text-[13px] hover:bg-paper"
+              onClick={() => {
+                actions.arriveVia({ ...DIRECT_ATTRIBUTION });
+                setOpen(false);
+                goPublic({ page: 'discovery' });
+              }}
+            >
+              <span className="font-semibold">Direct visit</span> <span className="text-fg-3">· no campaign credited</span>
+            </button>
+            {state.campaigns.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="rounded-control px-2 py-1.5 text-left text-[13px] hover:bg-paper"
+                onClick={() => {
+                  actions.arriveVia(attributionForCampaign(c));
+                  setOpen(false);
+                  goPublic({ page: 'discovery' });
+                }}
+              >
+                <span className="font-semibold">{stripDemo(c.name)}</span> <span className="text-fg-3">· {c.utmSource}/{c.utmMedium}</span>
+              </button>
+            ))}
+          </div>
+        </details>
       </Drawer>
     </div>
   );

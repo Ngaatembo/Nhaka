@@ -230,12 +230,12 @@ const Printable: React.FC<{ r: Resource; onBack: () => void }> = ({ r, onBack })
           <div className="eyebrow text-fg-3">Nhaka Construction Supplies · {r.kind === 'Form' ? 'Working form' : 'Working guide'}</div>
           <h1 className="mt-1 text-[26px] font-bold">{r.title}</h1>
         </div>
-        <span className="rounded border border-warn/40 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-warn">Draft template</span>
+        <span className="rounded border border-warn/40 px-2 py-1 text-[10.5px] font-bold text-warn">Draft template</span>
       </div>
       <p className="mb-6 mt-3 text-[13px] text-fg-2">{r.purpose}</p>
       {r.sections.map((s) => (
         <section key={s.heading} className="mb-6 break-inside-avoid">
-          <h2 className="mb-3 text-[13px] font-bold uppercase tracking-wide text-fg-2">{s.heading}</h2>
+          <h2 className="mb-3 text-[13px] font-bold text-fg-2">{s.heading}</h2>
           {r.kind === 'Guide' ? (
             <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed">
               {s.items.map((i, n) => (

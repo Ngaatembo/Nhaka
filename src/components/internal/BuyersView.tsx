@@ -59,7 +59,43 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
       {rows.length === 0 ? (
         <EmptyState title="No records match these filters" />
       ) : (
-        <div className="panel overflow-x-auto">
+        <>
+        <ul className="space-y-3 md:hidden">
+          {rows.map((d) => {
+            const o = d.opportunity;
+            const closed = o.stage === 'Won' || o.stage === 'Lost';
+            const due = o.nextAction ? dueLabel(o.nextAction.dueDate, state.referenceNowIso) : null;
+            return (
+              <li key={o.id}>
+                <button type="button" onClick={() => openOpportunity(o.id)} className="panel block w-full p-4 text-left">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-semibold">{stripDemo(o.companyName)}</div>
+                      <div className="text-[12px] text-fg-3">{o.refCode} · {o.city}</div>
+                    </div>
+                    <StageBadge stage={o.stage} />
+                  </div>
+                  <div className="mt-2 text-[13px] text-fg-2">{o.quantity} × {stripDemo(o.equipmentName)}</div>
+                  <div className="mt-1 text-[12px] text-fg-3">Source: {o.attribution.campaignName ? stripDemo(o.attribution.campaignName) : o.attribution.source}</div>
+                  <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3 text-[12.5px]">
+                    <div className="min-w-0">
+                      {closed ? <span className="text-fg-3">Closed</span> : o.nextAction ? (
+                        <>
+                          <div className="line-clamp-1">{o.nextAction.description}</div>
+                          <div className={cx(due?.tone === 'risk' ? 'font-semibold text-risk' : due?.tone === 'warn' ? 'text-warn' : 'text-fg-3')}>{due?.text}</div>
+                        </>
+                      ) : !d.owner ? <span className="font-semibold text-risk">Needs an owner</span> : <span className="font-semibold text-warn">No next action</span>}
+                    </div>
+                    <div className="num shrink-0 font-semibold">
+                      {o.stage === 'Won' ? <span className="text-pos">{usd(o.recordedSalesValueUsd)}</span> : d.value ? usd(d.value.amountUsd) : '—'}
+                    </div>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="panel hidden overflow-x-auto md:block">
           <table className="dtable">
             <thead>
               <tr>
@@ -136,6 +172,7 @@ const Opportunities: React.FC<{ enquiriesOnly?: boolean }> = ({ enquiriesOnly })
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

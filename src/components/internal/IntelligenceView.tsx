@@ -33,7 +33,7 @@ export const IntelligenceView: React.FC = () => {
       <PageHeader
         eyebrow={
           <span className="flex items-center gap-2">
-            Revenue Intelligence <DemoTag>Fictional data</DemoTag>
+            Commercial Intelligence <DemoTag>Fictional data</DemoTag>
           </span>
         }
         title="From demand to confirmed revenue"

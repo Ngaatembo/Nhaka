@@ -85,7 +85,7 @@ export const Signal: React.FC<{ tone: Tone; children: React.ReactNode; className
 export const DemoTag: React.FC<{ children?: React.ReactNode; dark?: boolean }> = ({ children = 'Fictional', dark }) => (
   <span
     className={cx(
-      'inline-flex items-center rounded px-1.5 py-px font-mono text-[10px] font-medium uppercase tracking-wider border border-dashed',
+      'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border border-dashed',
       dark ? 'border-white/30 text-white/70' : 'border-fg-3/50 text-fg-3'
     )}
   >
@@ -228,7 +228,7 @@ export const Figure: React.FC<{
       )}
     >
       <div className={cx('text-[12px] font-medium', dark ? 'text-ink-300' : 'text-fg-3')}>{label}</div>
-      <div className={cx('num mt-1 font-display font-bold leading-none', emphasis ? 'text-[30px]' : 'text-[24px]', toneCls)} style={{ fontStretch: '85%' }}>
+      <div className={cx('num mt-1 font-display font-bold leading-none', emphasis ? 'text-[30px]' : 'text-[24px]', toneCls)}>
         {value}
       </div>
       {sub && <div className={cx('mt-1.5 text-[12px] leading-snug', dark ? 'text-ink-300' : 'text-fg-3')}>{sub}</div>}

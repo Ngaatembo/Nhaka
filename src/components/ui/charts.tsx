@@ -51,7 +51,7 @@ export const ChartFrame: React.FC<{
     <figure className={cx('panel flex flex-col p-5', className)}>
       <figcaption className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[15px] font-bold text-fg font-display" style={{ fontStretch: '88%' }}>
+          <div className="text-[15px] font-bold text-fg font-display">
             {title}
           </div>
           {question && <div className="mt-0.5 text-[12.5px] text-fg-3">{question}</div>}
@@ -180,7 +180,7 @@ export const FunnelChart: React.FC<{
                     </div>
                   )}
                 </div>
-                <div className="num w-10 text-right font-display text-[20px] font-bold text-fg" style={{ fontStretch: '85%' }}>
+                <div className="num w-10 text-right font-display text-[20px] font-bold text-fg">
                   {s.count}
                 </div>
               </div>

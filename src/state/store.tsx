@@ -14,12 +14,15 @@ import {
   TechnicalChecklist,
   WorkspaceMode,
 } from '../domain/types';
-import { createInitialSeedState } from '../domain/seedData';
+import { createPresentationState } from '../domain/seedData';
+import * as scenario from '../domain/demoScenario';
 import { computeIntelligenceReport, IntelligenceReport } from '../domain/intelligence';
 import { computeRevenueDesk, DeskItem } from '../domain/revenueDesk';
 import * as wf from '../domain/workflows';
 
-const STORAGE_KEY = 'nhaka_demo_state_v2';
+const STORAGE_KEY = 'nhaka_demo_state_v3';
+const STORAGE_DAY_KEY = 'nhaka_demo_state_day';
+const todayKey = () => new Date().toDateString();
 
 function newSessionRef(): string {
   const r = Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -29,7 +32,8 @@ function newSessionRef(): string {
 function loadState(): SystemState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
+    // Sample data is re-dated every day so "today" always matches the real date.
+    if (raw && window.localStorage.getItem(STORAGE_DAY_KEY) === todayKey()) {
       const parsed = JSON.parse(raw) as SystemState;
       if (parsed?.schemaVersion === 2 && Array.isArray(parsed.buyerEvents) && Array.isArray(parsed.communications)) {
         return parsed;
@@ -38,7 +42,7 @@ function loadState(): SystemState {
   } catch {
     /* fall back to seed */
   }
-  return createInitialSeedState();
+  return createPresentationState();
 }
 
 export interface Nav {
@@ -82,9 +86,17 @@ export interface Store {
     addCampaign: (input: wf.AddCampaignInput) => void;
     updateCampaignCost: (campaignId: string, cost: number | null) => void;
     resetDemo: () => void;
+    /** Presenter shortcuts for the five-part management demo (fictional buyer only). */
+    presenterArrive: () => void;
+    presenterCreateEnquiry: () => Opportunity;
+    presenterQualify: (oppId: string) => void;
+    presenterQuote: (oppId: string) => void;
+    presenterRecordWin: (oppId: string) => void;
   };
   toast: string | null;
   notify: (msg: string) => void;
+  prefillTick: number;
+  requestPrefill: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -105,15 +117,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [nav, setNav] = useState<Nav>(() => {
     const p = new URLSearchParams(window.location.search);
     return {
-      mode: p.get('workspace') === 'internal' ? 'internal' : 'public',
+      mode: p.get('workspace') === 'public' ? 'public' : 'internal',
       publicRoute: { page: 'discovery' },
-      section: 'desk',
+      section: 'overview',
       buyersTab: 'opportunities',
       marketingTab: 'demand',
       opportunityId: null,
     };
   });
   const [currentStaffId, setCurrentStaffId] = useState('STF-01');
+  const [prefillTick, setPrefillTick] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const sessionStart = useRef(Date.now());
   const toastTimer = useRef<number | undefined>(undefined);
@@ -121,6 +134,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(STORAGE_DAY_KEY, todayKey());
     } catch {
       /* ignore quota */
     }
@@ -240,6 +254,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setState((s) => wf.updateCampaignCost(s, id, cost));
         notify('Campaign cost updated');
       },
+      presenterArrive: () => {
+        setState((s) => ({ ...scenario.scenarioArrive(s), activeSessionRef: newSessionRef() }));
+        notify('Visitor arrives from the LinkedIn campaign link');
+      },
+      presenterCreateEnquiry: () => {
+        const res = scenario.scenarioSubmitEnquiry(state, now());
+        setState(res.state);
+        notify(`Enquiry ${res.opportunity.refCode} received`);
+        return res.opportunity;
+      },
+      presenterQualify: (oppId) => {
+        setState((s) => scenario.scenarioQualify(s, oppId, now()));
+        notify('Owner assigned, requirement qualified, technical check recorded');
+      },
+      presenterQuote: (oppId) => {
+        setState((s) => scenario.scenarioQuote(s, oppId, now()));
+        notify('Quotation issued, WhatsApp logged, follow-up scheduled');
+      },
+      presenterRecordWin: (oppId) => {
+        setState((s) => scenario.scenarioWin(s, oppId, now()));
+        notify('Buyer accepted — sale recorded as won');
+      },
       resetDemo: () => {
         try {
           window.localStorage.removeItem(STORAGE_KEY);
@@ -247,10 +283,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           /* ignore */
         }
         sessionStart.current = Date.now();
-        const fresh = createInitialSeedState();
+        const fresh = createPresentationState();
         setState({ ...fresh, activeSessionRef: newSessionRef() });
-        setNav((n) => ({ ...n, publicRoute: { page: 'discovery' }, section: 'desk', opportunityId: null }));
-        notify('Demo data reset');
+        setNav((n) => ({ ...n, publicRoute: { page: 'discovery' }, section: 'overview', opportunityId: null }));
+        notify('Sample data reset');
         scrollTop();
       },
     }),
@@ -271,6 +307,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     actions,
     toast,
     notify,
+    prefillTick,
+    requestPrefill: () => setPrefillTick((n) => n + 1),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };

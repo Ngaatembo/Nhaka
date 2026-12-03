@@ -4,7 +4,7 @@ import { useStore } from '../../state/store';
 import { MarketingTab, IntegrationType, OutreachStatus } from '../../domain/types';
 import { buildCampaignLink } from '../../domain/workflows';
 import { MIN_SAMPLE } from '../../domain/intelligence';
-import { Button, Chip, DemoTag, Drawer, EmptyState, Field, Notice, PageHeader, Section, Signal, Tabs, cx } from '../ui/primitives';
+import { Button, Chip, DemoTag, Drawer, EmptyState, Field, Notice, PageHeader, Section, Signal, StageBadge, Tabs, cx } from '../ui/primitives';
 import { ChartFrame, FunnelChart, HBarChart, MiniTable } from '../ui/charts';
 import { StaffSelect, useDialogs } from './dialogs';
 import { InsightList } from './InsightList';
@@ -102,7 +102,7 @@ const Demand: React.FC = () => {
           <HBarChart compact labelWidth={170} data={report.technicalTopics.map((t) => ({ key: t.topic, label: t.topic, value: t.count, display: String(t.count) }))} />
         </ChartFrame>
         <div className="panel p-5">
-          <div className="mb-1 text-[15px] font-bold font-display" style={{ fontStretch: '88%' }}>
+          <div className="mb-1 text-[15px] font-bold font-display">
             What this means
           </div>
           <p className="mb-2 text-[12.5px] text-fg-3">Findings derived from the records above. Where data is too thin to conclude anything, it says so.</p>
@@ -463,11 +463,13 @@ const Targets: React.FC = () => {
   const [adding, setAdding] = useState(false);
   const byOrg = useMemo(
     () =>
-      state.organisations.map((o) => ({
-        org: o,
-        prospects: state.prospects.filter((p) => p.organisationId === o.id),
-      })),
-    [state.organisations, state.prospects]
+      state.organisations.map((o) => {
+        const prospects = state.prospects.filter((p) => p.organisationId === o.id);
+        const oppIds = new Set(prospects.flatMap((p) => p.linkedOpportunityIds));
+        const opps = state.opportunities.filter((x) => oppIds.has(x.id) || stripDemo(x.companyName) === stripDemo(o.name));
+        return { org: o, prospects, opps };
+      }),
+    [state.organisations, state.prospects, state.opportunities]
   );
   return (
     <div>
@@ -484,7 +486,7 @@ const Targets: React.FC = () => {
           <EmptyState title="No target organisations yet" />
         ) : (
           <div className="panel divide-y divide-line">
-            {byOrg.map(({ org, prospects }) => (
+            {byOrg.map(({ org, prospects, opps }) => (
               <div key={org.id} className="grid gap-3 px-5 py-4 md:grid-cols-[260px_1fr]">
                 <div>
                   <div className="font-semibold">{stripDemo(org.name)}</div>
@@ -494,12 +496,16 @@ const Targets: React.FC = () => {
                   <Chip tone={org.priority === 'Primary Target' ? 'accent' : 'neutral'} className="mt-1.5">
                     {org.priority}
                   </Chip>
+                  <div className="mt-2 text-[12px] leading-snug text-fg-2">
+                    <span className="font-semibold">Likely equipment need:</span> {org.fleetFocus}
+                  </div>
                 </div>
+                <div className="min-w-0 space-y-3">
                 <ul className="space-y-2">
                   {prospects.length === 0 && <li className="text-[13px] text-fg-3">No contacts recorded.</li>}
                   {prospects.map((p) => (
                     <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-control bg-paper px-3 py-2">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                         <div className="text-[13.5px] font-semibold">
                           {stripDemo(p.contactName)} <span className="font-normal text-fg-3">· {p.role}</span>
                         </div>
@@ -520,6 +526,25 @@ const Targets: React.FC = () => {
                     </li>
                   ))}
                 </ul>
+                {opps.length > 0 && (
+                  <div>
+                    <div className="mb-1.5 text-[11.5px] font-semibold text-fg-3">Enquiries and outcomes</div>
+                    <ul className="space-y-1.5">
+                      {opps.map((x) => (
+                        <li key={x.id}>
+                          <button type="button" onClick={() => openOpportunity(x.id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line px-3 py-2 text-left hover:bg-paper">
+                            <span className="min-w-0 flex-1 text-[13px]">
+                              <span className="font-semibold">{x.refCode}</span> · {x.quantity} × {stripDemo(x.equipmentName)}
+                              <span className="block text-[11.5px] text-fg-3">Source: {x.attribution.campaignName ? stripDemo(x.attribution.campaignName) : x.attribution.source}</span>
+                            </span>
+                            <StageBadge stage={x.stage} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                </div>
               </div>
             ))}
           </div>
@@ -618,7 +643,7 @@ export const MarketingView: React.FC = () => {
       <PageHeader
         eyebrow={
           <span className="flex items-center gap-2">
-            Marketing & Demand <DemoTag>Fictional data</DemoTag>
+            Buyer Acquisition <DemoTag>Fictional data</DemoTag>
           </span>
         }
         title="Which effort brings buyers who actually buy"
