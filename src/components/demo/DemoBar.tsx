@@ -50,7 +50,7 @@ export const DemoBar: React.FC = () => {
     const opp = journeyOpportunity(state);
     if (a.kind === 'arrive') {
       actions.presenterArrive();
-      goPublic({ page: 'discovery' });
+      goPublic({ page: 'product', equipmentId: DEMO_JOURNEY.equipmentId });
     } else if (a.kind === 'prefill') {
       if (!state.activeAttribution.campaignId) actions.presenterArrive();
       goPublic({ page: 'enquiry', equipmentId: DEMO_JOURNEY.equipmentId });
@@ -58,8 +58,11 @@ export const DemoBar: React.FC = () => {
     } else if (a.kind === 'createEnquiry') {
       const created = actions.presenterCreateEnquiry();
       openOpportunity(created.id);
-    } else if (a.kind === 'advanceSales' && opp) {
-      actions.presenterAdvanceSales(opp.id);
+    } else if (a.kind === 'qualify' && opp) {
+      actions.presenterQualify(opp.id);
+      openOpportunity(opp.id);
+    } else if (a.kind === 'quote' && opp) {
+      actions.presenterQuote(opp.id);
       openOpportunity(opp.id);
     } else if (a.kind === 'recordWin' && opp) {
       actions.presenterRecordWin(opp.id);

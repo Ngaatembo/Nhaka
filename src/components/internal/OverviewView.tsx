@@ -15,9 +15,9 @@ import {
   TrendingDown,
 } from 'lucide-react';
 import { useStore } from '../../state/store';
-import { BuyersTab, InternalSection, MarketingTab } from '../../domain/types';
+import { BuyersTab, InternalSection, MarketingTab, Opportunity } from '../../domain/types';
 import { usd, stripDemo } from '../../lib/format';
-import { DemoTag, cx } from '../ui/primitives';
+import { Button, DemoTag, Drawer, StageBadge, cx } from '../ui/primitives';
 
 type Go = { section: InternalSection; buyersTab?: BuyersTab; marketingTab?: MarketingTab };
 
@@ -29,9 +29,23 @@ const ACTIVE_STAGES = new Set(['New Enquiry', 'Assigned', 'Qualified', 'Technica
  * using figures computed from the current (fictional) records.
  */
 export const OverviewView: React.FC = () => {
-  const { state, report, desk, goInternal } = useStore();
+  const { state, report, desk, goInternal, openOpportunity } = useStore();
   const [view, setView] = useState<'source' | 'equipment'>('source');
+  const [inspect, setInspect] = useState<{ title: string; subtitle: string; opps: Opportunity[]; go?: Go; goLabel?: string } | null>(null);
+  const quoteFor = (id: string) =>
+    state.quotations.filter((q) => q.opportunityId === id && q.status !== 'Superseded').sort((a, b) => b.version - a.version)[0];
+  const isActive = (o: Opportunity) => ACTIVE_STAGES.has(o.stage);
+  const sets = {
+    all: state.opportunities,
+    qualified: state.opportunities.filter((o) => isActive(o) && o.qualificationStatus === 'Qualified'),
+    quoted: state.opportunities.filter((o) => isActive(o) && ['Issued', 'Revision Requested'].includes(quoteFor(o.id)?.status ?? '')),
+    closed: state.opportunities.filter((o) => o.stage === 'Won' || o.stage === 'Lost'),
+    won: state.opportunities.filter((o) => o.stage === 'Won'),
+    pipeline: state.opportunities.filter((o) => isActive(o) && (o.estimatedValueUsd ?? 0) > 0),
+  };
   const go = (g: Go) => goInternal(g.section, { buyersTab: g.buyersTab, marketingTab: g.marketingTab });
+  const tileClick = (j: { title: string; sub: string; go: Go; opps?: Opportunity[] }) =>
+    j.opps ? setInspect({ title: j.title, subtitle: j.sub, opps: j.opps, go: j.go, goLabel: 'Open the full working view' }) : go(j.go);
   const f = report.financial;
   const today = new Date(state.referenceNowIso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -58,12 +72,12 @@ export const OverviewView: React.FC = () => {
     };
   }, [state, report, desk]);
 
-  const journey: Array<{ n: number; title: string; metric: string; sub: string; icon: React.ReactNode; go: Go; cta: string }> = [
+  const journey: Array<{ n: number; title: string; metric: string; sub: string; icon: React.ReactNode; go: Go; cta: string; opps?: Opportunity[] }> = [
     { n: 1, title: 'Target organisations', metric: String(m.organisations), sub: `${m.contacts} buying contacts researched`, icon: <Building2 className="h-5 w-5" />, go: { section: 'marketing', marketingTab: 'targets' }, cta: 'Buyer Acquisition' },
-    { n: 2, title: 'Buyer demand', metric: String(m.enquiries), sub: `enquiries from ${m.sessions} recorded visits`, icon: <MousePointerClick className="h-5 w-5" />, go: { section: 'marketing', marketingTab: 'demand' }, cta: 'Equipment demand' },
-    { n: 3, title: 'Qualified opportunities', metric: String(m.qualifiedActive), sub: 'active, with a confirmed requirement', icon: <ClipboardCheck className="h-5 w-5" />, go: { section: 'buyers', buyersTab: 'opportunities' }, cta: 'Opportunities' },
-    { n: 4, title: 'Quotations & follow-ups', metric: usd(f.activeQuotationValueUsd), sub: `${f.outstandingQuotations} quotation${f.outstandingQuotations === 1 ? '' : 's'} awaiting a decision`, icon: <FileText className="h-5 w-5" />, go: { section: 'buyers', buyersTab: 'quotations' }, cta: 'Quotations' },
-    { n: 5, title: 'Confirmed outcomes', metric: usd(f.confirmedSalesUsd), sub: `${f.wonCount} won · ${f.lostCount} lost, with reasons`, icon: <Trophy className="h-5 w-5" />, go: { section: 'intelligence' }, cta: 'Commercial Intelligence' },
+    { n: 2, title: 'Buyer demand', metric: String(m.enquiries), sub: `enquiries from ${m.sessions} recorded visits`, icon: <MousePointerClick className="h-5 w-5" />, go: { section: 'marketing', marketingTab: 'demand' }, cta: 'See the enquiries', opps: sets.all },
+    { n: 3, title: 'Qualified opportunities', metric: String(m.qualifiedActive), sub: 'active, with a confirmed requirement', icon: <ClipboardCheck className="h-5 w-5" />, go: { section: 'buyers', buyersTab: 'opportunities' }, cta: 'See which ones', opps: sets.qualified },
+    { n: 4, title: 'Quotations & follow-ups', metric: usd(f.activeQuotationValueUsd), sub: `${f.outstandingQuotations} quotation${f.outstandingQuotations === 1 ? '' : 's'} awaiting a decision`, icon: <FileText className="h-5 w-5" />, go: { section: 'buyers', buyersTab: 'quotations' }, cta: 'See the quotations', opps: sets.quoted },
+    { n: 5, title: 'Confirmed outcomes', metric: usd(f.confirmedSalesUsd), sub: `${f.wonCount} won · ${f.lostCount} lost, with reasons`, icon: <Trophy className="h-5 w-5" />, go: { section: 'intelligence' }, cta: 'Won, lost and why', opps: sets.closed },
   ];
 
   const attention: Array<{ key: string; count: number; label: string; detail: string; icon: React.ReactNode; tone: 'risk' | 'warn'; go: Go }> = [
@@ -84,11 +98,12 @@ export const OverviewView: React.FC = () => {
 
   const rows =
     view === 'source'
-      ? report.sources.map((s) => ({ key: s.key, label: stripDemo(s.label), interest: s.engagedSessions, enquiries: s.enquiries, qualified: s.qualified, quoted: s.quoted, won: s.won, sales: s.confirmedSalesUsd }))
-      : report.equipmentDemand.map((e) => ({ key: e.equipmentId, label: stripDemo(e.name), interest: e.engagedSessions, enquiries: e.enquiries, qualified: e.qualified, quoted: e.quoted, won: e.won, sales: e.confirmedSalesUsd }));
+      ? report.sources.map((s) => ({ match: (o: Opportunity) => (s.campaignId ? o.attribution.campaignId === s.campaignId : !o.attribution.campaignId && `src:${o.attribution.source}` === s.key), key: s.key, label: stripDemo(s.label), interest: s.engagedSessions, enquiries: s.enquiries, qualified: s.qualified, quoted: s.quoted, won: s.won, sales: s.confirmedSalesUsd }))
+      : report.equipmentDemand.map((e) => ({ match: (o: Opportunity) => o.equipmentId === e.equipmentId, key: e.equipmentId, label: stripDemo(e.name), interest: e.engagedSessions, enquiries: e.enquiries, qualified: e.qualified, quoted: e.quoted, won: e.won, sales: e.confirmedSalesUsd }));
   const maxInterest = Math.max(1, ...rows.map((r) => r.interest));
 
   return (
+    <>
     <div className="anim-rise space-y-8 pb-16">
       {/* Header */}
       <header>
@@ -110,7 +125,7 @@ export const OverviewView: React.FC = () => {
           {journey.map((j, i) => (
             <li key={j.n} className="relative">
               {/* Mobile: compact row */}
-              <button type="button" onClick={() => go(j.go)} className="panel flex w-full items-center gap-3 p-3.5 text-left md:hidden">
+              <button type="button" onClick={() => tileClick(j)} className="panel flex w-full items-center gap-3 p-3.5 text-left md:hidden">
                 <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', j.n === 5 ? 'bg-pos-soft text-pos' : 'bg-accent-soft text-accent-strong')}>{j.icon}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14px] font-semibold text-fg">{j.title}</span>
@@ -121,7 +136,7 @@ export const OverviewView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => go(j.go)}
+                onClick={() => tileClick(j)}
                 className="panel group hidden h-full w-full flex-col p-4 text-left hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)] md:flex md:min-h-[176px]"
               >
                 <div className="flex items-center justify-between">
@@ -147,16 +162,22 @@ export const OverviewView: React.FC = () => {
         {/* Value by certainty: never mixed */}
         <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line lg:grid-cols-4">
           {[
-            { label: 'Estimated pipeline', value: usd(f.estimatedPipelineUsd), note: `Sales estimates on ${f.opportunitiesWithEstimate} open opportunities. Not revenue.` },
-            { label: 'Outstanding quotations', value: usd(f.activeQuotationValueUsd), note: 'Quoted, awaiting a buyer decision. Not revenue.' },
-            { label: 'Confirmed sales', value: usd(f.confirmedSalesUsd), note: 'Recorded won sales. The only revenue figure.', strong: true },
+            { label: 'Estimated pipeline', opps: sets.pipeline, value: usd(f.estimatedPipelineUsd), note: `Sales estimates on ${f.opportunitiesWithEstimate} open opportunities. Not revenue.` },
+            { label: 'Outstanding quotations', opps: sets.quoted, value: usd(f.activeQuotationValueUsd), note: 'Quoted, awaiting a buyer decision. Not revenue.' },
+            { label: 'Confirmed sales', opps: sets.won, value: usd(f.confirmedSalesUsd), note: 'Recorded won sales. The only revenue figure.', strong: true },
             { label: 'Campaign spend recorded', value: usd(f.recordedCampaignCostUsd), note: `${f.campaignsWithoutCost} campaign${f.campaignsWithoutCost === 1 ? '' : 's'} without cost entered. No profit or ROI is calculated.` },
-          ].map((v) => (
-            <div key={v.label} className="bg-surface p-4">
+          ].map((v: { label: string; value: string; note: string; strong?: boolean; opps?: Opportunity[] }) => (
+            <button
+              key={v.label}
+              type="button"
+              disabled={!v.opps}
+              onClick={() => v.opps && setInspect({ title: v.label, subtitle: v.note, opps: v.opps })}
+              className="bg-surface p-4 text-left transition-colors enabled:hover:bg-paper disabled:cursor-default"
+            >
               <div className="text-[12.5px] font-semibold text-fg-2">{v.label}</div>
               <div className={cx('num mt-1 font-display text-[22px] font-bold', v.strong ? 'text-pos' : 'text-fg')}>{v.value}</div>
               <div className="mt-1 text-[12px] leading-snug text-fg-3">{v.note}</div>
-            </div>
+            </button>
           ))}
         </div>
       </section>
@@ -229,7 +250,7 @@ export const OverviewView: React.FC = () => {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.key}>
+                  <tr key={r.key} className="row-link" onClick={() => setInspect({ title: r.label, subtitle: 'Every enquiry from this ' + (view === 'source' ? 'source' : 'product') + ', and how far it got.', opps: state.opportunities.filter(r.match) })}>
                     <td className="max-w-[240px] text-[13.5px] font-semibold">{r.label}</td>
                     <td className="min-w-[150px]">
                       <div className="flex items-center gap-2">
@@ -253,7 +274,7 @@ export const OverviewView: React.FC = () => {
           {/* Mobile cards */}
           <ul className="mt-4 space-y-3 md:hidden">
             {rows.map((r) => (
-              <li key={r.key} className="rounded-control border border-line p-3">
+              <li key={r.key} className="cursor-pointer rounded-control border border-line p-3" onClick={() => setInspect({ title: r.label, subtitle: 'Every enquiry from this ' + (view === 'source' ? 'source' : 'product') + ', and how far it got.', opps: state.opportunities.filter(r.match) })}>
                 <div className="flex items-start justify-between gap-3">
                   <span className="text-[14px] font-semibold">{r.label}</span>
                   <span className={cx('num shrink-0 text-[14px] font-bold', r.sales > 0 ? 'text-pos' : 'text-fg-3')}>{r.sales > 0 ? usd(r.sales) : 'No sale yet'}</span>
@@ -316,5 +337,56 @@ export const OverviewView: React.FC = () => {
         </div>
       </section>
     </div>
+      <Drawer
+        open={Boolean(inspect)}
+        onClose={() => setInspect(null)}
+        title={inspect?.title ?? ''}
+        subtitle={inspect ? `${inspect.opps.length} record${inspect.opps.length === 1 ? '' : 's'} · ${inspect.subtitle}` : ''}
+        width={520}
+        footer={
+          inspect?.go ? (
+            <Button variant="dark" onClick={() => { const g = inspect.go!; setInspect(null); go(g); }} icon={<ArrowRight className="h-4 w-4" />}>
+              {inspect.goLabel}
+            </Button>
+          ) : undefined
+        }
+      >
+        {inspect && inspect.opps.length === 0 && <p className="text-[14px] text-fg-3">No records in this group yet.</p>}
+        <ul className="space-y-2.5">
+          {inspect?.opps.map((o) => {
+            const q = quoteFor(o.id);
+            return (
+              <li key={o.id}>
+                <button type="button" onClick={() => { setInspect(null); openOpportunity(o.id); }} className="panel block w-full p-3.5 text-left hover:shadow-[var(--shadow-float)]">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-semibold">{stripDemo(o.companyName)}</div>
+                      <div className="text-[12.5px] text-fg-2">{o.quantity} × {stripDemo(o.equipmentName)}</div>
+                    </div>
+                    <StageBadge stage={o.stage} />
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-fg-3">
+                    <span>Source: {o.attribution.campaignName ? stripDemo(o.attribution.campaignName) : o.attribution.source}</span>
+                    <span>{o.city}</span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-[12.5px]">
+                    <span className="min-w-0 text-fg-2">
+                      {o.stage === 'Won' || o.stage === 'Lost' ? (
+                        <><b className={o.stage === 'Won' ? 'text-pos' : 'text-risk'}>{o.stage}:</b> {o.outcomeReason ?? 'reason not recorded'}</>
+                      ) : q ? (
+                        <>Quotation {q.quoteRef}: {q.status === 'Issued' ? 'awaiting response' : q.status.toLowerCase()}</>
+                      ) : o.qualificationStatus === 'Qualified' ? 'Qualified, no quotation yet' : 'Not yet qualified'}
+                    </span>
+                    <span className={cx('num shrink-0 font-semibold', o.stage === 'Won' ? 'text-pos' : '')}>
+                      {o.stage === 'Won' ? usd(o.recordedSalesValueUsd) : o.stage === 'Lost' ? '—' : q ? `${usd(q.totalValueUsd)} quoted` : o.estimatedValueUsd ? `${usd(o.estimatedValueUsd)} est.` : '—'}
+                    </span>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Drawer>
+    </>
   );
 };
