@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, FileText, Printer, ScrollText } from 'lucide-react';
 import { MESSAGE_TEMPLATES } from '../../domain/templates';
 import { Button, Chip, Notice, PageHeader, Section, cx } from '../ui/primitives';
+import { BrandLogo } from '../shared/BrandLogo';
 
 type Line = string | { label: string; lines?: number; options?: string[] };
 
@@ -224,7 +225,8 @@ const Printable: React.FC<{ r: Resource; onBack: () => void }> = ({ r, onBack })
     </div>
     <article className="panel mx-auto max-w-[820px] p-8 print:border-0 print:shadow-none">
       <div className="mb-1 flex items-center justify-between border-b-2 border-ink-900 pb-3">
-        <div>
+        <div className="min-w-0">
+          <BrandLogo className="mb-3 h-12 w-auto" />
           <div className="eyebrow text-fg-3">Nhaka Construction Supplies · {r.kind === 'Form' ? 'Working form' : 'Working guide'}</div>
           <h1 className="mt-1 text-[26px] font-bold">{r.title}</h1>
         </div>
